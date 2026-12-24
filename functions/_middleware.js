@@ -29,7 +29,7 @@ export async function onRequest(context) {
   const db = env && env.DB;
   if (db && request.method === 'GET') {
     const pathname = new URL(request.url).pathname;
-    const isAsset = /\.(?:js|mjs|css|png|jpe?g|webp|gif|svg|ico|glb|gltf|map|woff2?|ttf|json|kicad_pcb|kicad_prl|pdf|txt|xml)$/i.test(pathname);
+    const isAsset = /\.(?:js|mjs|css|png|jpe?g|webp|gif|svg|ico|glb|gltf|map|woff2?|ttf|json|pdf|txt|xml)$/i.test(pathname);
     if (!pathname.startsWith('/api/') && !isAsset) {
       const task = logVisit(request, db, pathname).catch(() => {});
       if (context.waitUntil) context.waitUntil(task);

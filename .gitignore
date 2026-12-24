@@ -5,3 +5,8 @@
 *.log
 *.tmp
 .DS_Store
+# KiCad 硬件设计源文件（归档在 hardware/，不发布到公网）
+*.kicad_pcb
+*.kicad_prl
+*.kicad_pro
+*.kicad_sch

@@ -684,7 +684,7 @@
   // 注意：runNetIf 表示设备上正在使用的通道；配置里的 net_if 需重启才会生效。
   function getRunningNetIf() {
     try {
-      var n = P.parseNetwork(JSON.parse($('netOut').textContent || '{}'));
+      var n = JSON.parse($('netOut').textContent || '{}');
       return n.net_if || '';
     } catch (e) { return ''; }
   }

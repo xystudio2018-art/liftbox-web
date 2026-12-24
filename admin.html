@@ -35,7 +35,7 @@
   .adm-pill.failed { background: var(--ev-danger-soft); color: var(--ev-danger-text); border-color: color-mix(in srgb, var(--ev-danger) 35%, transparent); }
   .adm-pill.ship { background: var(--ev-primary-soft); color: var(--ev-primary); border-color: color-mix(in srgb, var(--ev-primary) 35%, transparent); }
   .adm-pill.progress { background: var(--ev-warn-soft); color: var(--ev-warn-text); border-color: color-mix(in srgb, var(--ev-warn) 35%, transparent); }
-  .fac-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .fac-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
   @media (max-width: 860px) { .fac-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .fac-stat { padding: 12px 14px; border-radius: var(--ev-radius); background: var(--ev-surface-2); border: 1px solid var(--ev-line); }
   .fac-stat small { display: block; color: var(--ev-muted); font-size: 12px; }
@@ -446,7 +446,12 @@
     var r = await fetch(path, Object.assign({ credentials: 'include' }, opts || {}));
     var d = null;
     try { d = await r.json(); } catch (e) {}
-    if (!r.ok) throw new Error((d && d.error) ? d.error : ('HTTP ' + r.status));
+    if (!r.ok) {
+      var err = new Error((d && d.error) ? d.error : ('HTTP ' + r.status));
+      err.status = r.status;
+      err.code = d && d.code;
+      throw err;
+    }
     return d;
   }
 
