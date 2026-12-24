@@ -185,6 +185,20 @@
     if (btnPush) btnPush.disabled = !state.online || !proj;
     if (btnDone) btnDone.disabled = !state.online || !proj || proj.status === 'completed';
 
+    var sum = $('syncSummaryText');
+    if (sum) {
+      var parts = [];
+      parts.push(proj ? ('当前项目：' + proj.name + (stChip && stChip.textContent ? ' [' + stChip.textContent + ']' : '')) : '当前项目：未选择');
+      if (devChip && devChip.textContent) {
+        parts.push('已绑: ' + devChip.textContent.replace(/^已绑:\s*/, '').slice(-4));
+      } else if (state.account) {
+        parts.push('账号：' + state.account);
+      } else {
+        parts.push('未登录');
+      }
+      sum.textContent = parts.join(' · ');
+    }
+
     var banner = $('syncNoProjectBanner');
     if (banner) {
       var showGuide = state.online && state.account && state.projects.length === 0;
@@ -425,6 +439,15 @@
   }
 
   function bindUi() {
+    var btnSyncToggle = $('btnSyncToggle');
+    if (btnSyncToggle) btnSyncToggle.addEventListener('click', function () {
+      var bar = $('syncBar');
+      if (!bar) return;
+      var collapsed = bar.classList.toggle('collapsed');
+      btnSyncToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      btnSyncToggle.textContent = collapsed ? '切换/同步 ▾' : '收起 ▴';
+    });
+
     var btnLogin = $('btnSyncLogin');
     if (btnLogin) btnLogin.addEventListener('click', openAcctModal);
 

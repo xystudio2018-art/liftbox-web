@@ -364,6 +364,45 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
+  /* 轻量全局 Toast：2.5s 自动消失（错误 4s），点击可提前关闭；移动端落在底部拇指区 */
+  function showToast(msg, type) {
+    var styles = document.getElementById('qyToastStyle');
+    if (!styles) {
+      styles = document.createElement('style');
+      styles.id = 'qyToastStyle';
+      styles.textContent =
+        '.qy-toast-wrap{position:fixed;top:16px;right:16px;z-index:99999;display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 32px));pointer-events:none}' +
+        '.qy-toast{padding:10px 14px;border-radius:10px;border:1px solid var(--ev-line-strong,var(--line,#cbd5e1));background:var(--ev-surface,#fff);color:var(--ev-text,#0f172a);box-shadow:0 10px 30px rgba(0,0,0,.18);font:13px/1.5 inherit;white-space:pre-wrap;word-break:break-word;pointer-events:auto;cursor:pointer;animation:qyToastIn .18s ease}' +
+        '.qy-toast.ok{border-color:var(--ev-ok,#16a34a);color:var(--ev-ok-text,#15803d)}' +
+        '.qy-toast.err{border-color:var(--ev-danger,#dc2626);color:var(--ev-danger-text,#b91c1c)}' +
+        '.qy-toast.warn{border-color:var(--ev-warn,#d97706);color:var(--ev-warn-text,#92400e)}' +
+        '@keyframes qyToastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}' +
+        '@media(max-width:640px){.qy-toast-wrap{top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:12px;right:12px;max-width:none}.qy-toast{font-size:13.5px}}';
+      (document.head || document.documentElement).appendChild(styles);
+    }
+    var wrap = document.getElementById('qyToastWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'qyToastWrap';
+      wrap.className = 'qy-toast-wrap';
+      (document.body || document.documentElement).appendChild(wrap);
+    }
+    var el = document.createElement('div');
+    el.className = 'qy-toast ' + (type || 'info');
+    el.setAttribute('role', type === 'err' ? 'alert' : 'status');
+    el.textContent = String(msg || '');
+    wrap.appendChild(el);
+    var timer = setTimeout(remove, type === 'err' ? 4000 : 2500);
+    el.addEventListener('click', remove);
+    function remove() {
+      clearTimeout(timer);
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }
+    return el;
+  }
+
+  global.showToast = showToast;
+
   loadLocal();
 
   global.ElevatorPortal = {
@@ -384,6 +423,7 @@
     ensureLogin: ensureLogin,
     ensureProject: ensureProject,
     renderTopBar: renderTopBar,
+    showToast: showToast,
     esc: esc
   };
 })(window);

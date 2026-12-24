@@ -182,33 +182,40 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   .fid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .wizard-head { padding: 12px; }
   .wizard-title { font-size: 14px; }
-  .wizard-dot { min-width: 0; padding: 6px 2px; font-size: 10.5px; }
+  /* 7 步向导点改为横滑，不再挤成一团 */
+  .wizard-dots { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+  .wizard-dots::-webkit-scrollbar { display: none; }
+  .wizard-dot { flex: 0 0 auto; min-width: 68px; padding: 7px 8px; font-size: 11px; }
   .step-head { align-items: flex-start; }
   .step-title { font-size: 13.5px; }
   .step-card .row { flex-wrap: wrap; gap: 8px; }
   .step-card .row > .btn { flex: 1 1 100%; min-height: 44px; }
-  .confirm-box .row > .btn { flex: 1 1 100%; min-height: 42px; font-size: 12.5px; }
+  .confirm-box .row > .btn { flex: 1 1 100%; min-height: 44px; font-size: 13px; }
   .fparam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid.form2 { grid-template-columns: 1fr !important; }
   .apn-presets { display: flex; flex-wrap: wrap; gap: 6px; }
   .wizard-nav { margin-left: -4px; margin-right: -4px; border-radius: 10px; }
-  .wizard-nav .btn { flex: 1 1 0; padding: 10px 10px; }
+  .wizard-nav .btn { flex: 1 1 0; padding: 10px 10px; min-height: 44px; }
   .wizard-nav-hint { display: none; }
   .factory-tabs { overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
   .factory-tabs .tab { flex: 0 0 auto; }
   .lib-search-wrap, .filter-pills { width: 100%; }
-  .fsearch { width: 100% !important; }
+  .fsearch { width: 100% !important; font-size: 16px !important; min-height: 44px; }
+  /* iOS 输入框防自动放大 */
+  input, select, textarea { font-size: 16px; }
 }
 @media (max-width: 480px) {
   .factory-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wizard-dot { font-size: 10px; }
+  /* 极窄屏只显示步骤编号，完整标题已在 #wizStepTitle */
+  .wizard-dot { min-width: 38px; padding: 7px 8px; font-size: 0; }
+  .wizard-dot::before { content: attr(data-step-num); font-size: 13px; font-weight: 700; }
   .dhm-kv { grid-template-columns: 1fr; }
-  .modal-card { padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); width: 100%; max-height: 90vh; }
+  .modal-card { padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); width: 100%; max-height: 90dvh; }
   .modal-foot { flex-direction: column; align-items: stretch; }
-  .modal-foot .btn { width: 100%; min-height: 42px; }
+  .modal-foot .btn { width: 100%; min-height: 44px; }
   .test-status-bar { padding: 10px 12px; }
   .test-status-bar .row { width: 100%; }
-  .test-status-bar .row > .btn { flex: 1 1 100%; }
+  .test-status-bar .row > .btn { flex: 1 1 100%; min-height: 44px; }
 }
 .wifi li { cursor: pointer; font-family: inherit !important; }
 .wifi li.selected { font-weight: 600; }

@@ -186,6 +186,10 @@
       return '<div class="' + cls + '"><strong>' + (idx + 1) + '. ' + esc(s.label) + '</strong>' +
         (cls.indexOf('done') >= 0 ? esc(T('stepDone', '✓ 已完成')) : (cls.indexOf('active') >= 0 ? esc(T('stepCurrent', '进行中')) : esc(T('stepTodo', '待办')))) + '</div>';
     }).join('');
+    var activeStep = stepBox.querySelector('.pstep.active');
+    if (activeStep && typeof activeStep.scrollIntoView === 'function') {
+      try { activeStep.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
+    }
 
     if (proj) {
       document.getElementById('apTitle').textContent = proj.name + (proj.site ? ' · ' + proj.site : '');
@@ -224,10 +228,10 @@
       var isSel = proj && p.id === proj.id;
       return '<tr class="proj-row' + (isSel ? ' is-selected' : '') + '" data-sel="' + esc(p.id) + '">' +
         '<td><strong>' + esc(p.name) + '</strong><br><small style="color:var(--ev-muted)">' + esc(p.address || p.site || '—') + '</small></td>' +
-        '<td>' + esc(p.elevatorBrand || '—') + ' / ' + (p.floorCount || '—') + esc(T('unitFloor', '层')) + '</td>' +
-        '<td><span class="pstatus" data-st="' + esc(p.status) + '">' + esc(P.STATUS_LABEL[p.status] || p.status) + '</span></td>' +
-        '<td class="pmono">' + esc((p.device && (p.device.bleName || p.device.deviceId)) || '—') + '</td>' +
-        '<td>' + (dep.configuredFloors || 0) + '/' + (dep.floorTop || p.floorCount || 0) + esc(T('unitFloor', '层')) + '</td>' +
+        '<td data-label="' + esc(T('thBrandFloor', '品牌 / 层数')) + '">' + esc(p.elevatorBrand || '—') + ' / ' + (p.floorCount || '—') + esc(T('unitFloor', '层')) + '</td>' +
+        '<td data-label="' + esc(T('thStatus', '状态')) + '"><span class="pstatus" data-st="' + esc(p.status) + '">' + esc(P.STATUS_LABEL[p.status] || p.status) + '</span></td>' +
+        '<td data-label="' + esc(T('thDevice', '绑定设备')) + '" class="pmono">' + esc((p.device && (p.device.bleName || p.device.deviceId)) || '—') + '</td>' +
+        '<td data-label="' + esc(T('thProgress', '部署进度')) + '">' + (dep.configuredFloors || 0) + '/' + (dep.floorTop || p.floorCount || 0) + esc(T('unitFloor', '层')) + '</td>' +
         '<td class="prow">' +
           '<button class="pbtn ' + (isSel ? 'primary' : '') + ' sm" data-sel="' + esc(p.id) + '">' + esc(isSel ? T('btnCurrent', '✓ 当前') : T('btnSelect', '选中')) + '</button>' +
           '<a class="pbtn ghost sm" href="survey.html?project=' + encodeURIComponent(p.id) + '">' + esc(T('navSurvey', '前置调研')) + '</a>' +

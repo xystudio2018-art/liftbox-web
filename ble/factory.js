@@ -320,8 +320,8 @@
     if (F.shipping) return;
     var devId = $('shipDevice').value;
     var projId = $('shipProject').value;
-    if (!devId) { alert('请选择要发货的梯控'); return; }
-    if (!projId) { alert('请选择发货项目'); return; }
+    if (!devId) { showToast('请选择要发货的梯控', 'warn'); return; }
+    if (!projId) { showToast('请选择发货项目', 'warn'); return; }
     var dev = (F.overview.devices || []).find(function (d) { return d.deviceId === devId; });
     var proj = (F.overview.eligibleProjects || []).find(function (p) { return p.id === projId; });
     if (!dev || !proj) return;
@@ -861,7 +861,7 @@
         renderHistoryBanner();
       }
       await refreshOverview();
-      alert('✅ 已按退货机处理：\n\n' + res.message + '\n\n该梯控已重新作为待测机，可在当前页面继续工厂检测。\n\n请提醒管理员在总后台确认相关项目状态（换机中 / 撤销 / 线束完成）。');
+      showToast('✅ 已按退货机处理：\n\n' + res.message + '\n\n该梯控已重新作为待测机，可在当前页面继续工厂检测。\n\n请提醒管理员在总后台确认相关项目状态（换机中 / 撤销 / 线束完成）。', 'ok');
     } catch (e) {
       if (btn) { btn.disabled = false; btn.textContent = '确认退货并解绑'; }
       $('dhmBody').insertAdjacentHTML('beforeend', '<div class="dhm-alert" style="margin-top:10px">处理失败：' + esc(e.message) + '</div>');
@@ -995,8 +995,8 @@
   }
   function requireReady() {
     if (!F.admin) { showGate('请先登录管理员账号'); return false; }
-    if (!F.connected) { alert('请先连接梯控设备'); return false; }
-    if (!isEditable()) { alert('当前检测记录已完成，请点击「重新测试」新建检测'); return false; }
+    if (!F.connected) { showToast('请先连接梯控设备', 'warn'); return false; }
+    if (!isEditable()) { showToast('当前检测记录已完成，请点击「重新测试」新建检测', 'warn'); return false; }
     if (F.busy) return false;
     return true;
   }
@@ -1200,7 +1200,7 @@
       var s = stepEffectiveStatus(k);
       var cls = i === idx ? 'active' : (s === 'passed' ? 'done' : (s === 'failed' ? 'failed' : ''));
       var prefix = s === 'passed' ? '✓ ' : (s === 'failed' ? '✗ ' : (i + 1) + '. ');
-      return '<button type="button" class="wizard-dot ' + cls + '" data-wiz-step="' + i + '" title="' + esc(STEP_LABELS[k]) + '">' +
+      return '<button type="button" class="wizard-dot ' + cls + '" data-wiz-step="' + i + '" data-step-num="' + (i + 1) + '" title="' + esc(STEP_LABELS[k]) + '">' +
         esc(prefix + STEP_LABELS[k]) + '</button>';
     }).join('');
 
@@ -1220,7 +1220,7 @@
     if (idx > F.wizardStep) {
       var cur = REQUIRED_STEPS[F.wizardStep];
       if (stepEffectiveStatus(cur) !== 'passed' && !F.isHistory) {
-        alert('请先完成并通过「' + (STEP_LABELS[cur] || cur) + '」再进入下一步。');
+        showToast('请先完成并通过「' + (STEP_LABELS[cur] || cur) + '」再进入下一步。', 'warn');
         return;
       }
     }
@@ -1241,7 +1241,7 @@
     if (F.wizardStep >= REQUIRED_STEPS.length - 1) {
       var submitBtn = $('btnSubmitTest');
       if (submitBtn && !submitBtn.hidden && !submitBtn.disabled) submitBtn.click();
-      else alert('当前检测记录不可提交，请先连接并完成检测。');
+      else showToast('当前检测记录不可提交，请先连接并完成检测。', 'warn');
     } else {
       goWizardStep(F.wizardStep + 1);
     }
@@ -1366,7 +1366,7 @@
   async function triggerAllFloors() {
     if (!requireReady()) return;
     var top = F.info.floorTop || (F.cfg && F.cfg.floor_top) || 0;
-    if (!(top >= 2 && top <= 93)) { alert('未读取到有效的最高楼层（floor_top），请重新连接设备读取配置'); return; }
+    if (!(top >= 2 && top <= 93)) { showToast('未读取到有效的最高楼层（floor_top），请重新连接设备读取配置', 'warn'); return; }
     F.busy = true; updateButtons();
     $('floorsProgress').textContent = '开始触发 1F → ' + top + 'F…';
     log('一键触发所有楼层：1F → ' + top + 'F', 'info');
@@ -1395,7 +1395,7 @@
     if (!isEditable()) return;
     var st = F.steps.floors || {};
     if (pass && st.failedCmds && st.failedCmds.length) {
-      alert('有 ' + st.failedCmds.length + ' 层指令未被设备受理，不能直接判定全部亮起，请先重新触发。');
+      showToast('有 ' + st.failedCmds.length + ' 层指令未被设备受理，不能直接判定全部亮起，请先重新触发。', 'warn');
       return;
     }
     var at = new Date().toISOString();
@@ -1439,7 +1439,7 @@
     if (!isEditable()) return;
     var key = open ? 'doorOpen' : 'doorClose';
     var st = F.steps[key] || {};
-    if (pass && !st.ack) { alert('设备未受理该指令，不能判定为成功，请重新触发'); return; }
+    if (pass && !st.ack) { showToast('设备未受理该指令，不能判定为成功，请重新触发', 'warn'); return; }
     F.steps[key] = Object.assign({}, st, {
       status: pass ? 'passed' : 'failed', awaitingConfirm: false, confirmed: pass, confirmedAt: new Date().toISOString()
     });
@@ -1712,7 +1712,7 @@
     var ssid = $('provSsid').value.trim();
     var pass = $('provPass').value;
     var apn = $('provApn').value.trim();
-    if (mode === 'WIFI' && !ssid) { alert('请输入或选择目标 WiFi SSID'); return; }
+    if (mode === 'WIFI' && !ssid) { showToast('请输入或选择目标 WiFi SSID', 'warn'); return; }
     if (!confirm('将写入 ' + (mode === 'WIFI' ? ('WiFi「' + ssid + '」') : '4G (RNDIS) 联网模式' + (apn ? ' + APN「' + apn + '」' : '')) +
       ' 配置并重启设备。\n\n重启期间蓝牙会断开并自动重连，等待联网校验完成，是否继续？')) return;
     F.busy = true; F.rebooting = true; updateButtons();
@@ -1722,7 +1722,7 @@
       var cr = await sendCmd(CMD.GET_CONFIG, new Uint8Array(0), 8000);
       cfg = P.parseConfig(cr.payload); F.cfg = cfg;
     } catch (e) {
-      alert('读取设备配置失败：' + e.message);
+      showToast('读取设备配置失败：' + e.message, 'err');
       F.busy = false; F.rebooting = false; updateButtons(); return;
     }
     try {
@@ -1846,7 +1846,7 @@
   // 7. 网络诊断
   async function runNetworkDiagnostic(silent) {
     if (!isEditable()) return;
-    if (!F.connected) { if (!silent) alert('请先连接梯控设备'); return; }
+    if (!F.connected) { if (!silent) showToast('请先连接梯控设备', 'warn'); return; }
     if (F.busy && !silent) return;
     if (!silent) {
       F.busy = true; updateButtons();
@@ -1902,7 +1902,7 @@
 
   /* ================= 重新测试 / 提交结果 ================= */
   $('btnRetest').addEventListener('click', async function () {
-    if (!F.connected) { alert('请先连接梯控设备后再重新测试'); return; }
+    if (!F.connected) { showToast('请先连接梯控设备后再重新测试', 'warn'); return; }
     if (!F.admin) { showGate('请先登录管理员'); return; }
     if (!confirm('将新建一次工厂检测记录并重新测试该梯控（SN：' + F.info.deviceId + '），是否继续？')) return;
     try {
@@ -1919,7 +1919,7 @@
       renderAll();
     } catch (e) {
       F.busy = false; updateButtons();
-      alert('重新测试失败：' + e.message);
+      showToast('重新测试失败：' + e.message, 'err');
     }
   });
 
@@ -1932,7 +1932,7 @@
       else if (s !== 'passed') missing.push(k);
     });
     if (!failed.length && missing.length) {
-      alert('还有检测项未完成：' + missing.map(function (k) { return STEP_LABELS[k]; }).join('、'));
+      showToast('还有检测项未完成：' + missing.map(function (k) { return STEP_LABELS[k]; }).join('、'), 'warn');
       return;
     }
     var passed = !failed.length && !missing.length;
@@ -1948,12 +1948,12 @@
         F.isHistory = true;
         await refreshOverview();
         renderAll();
-        alert(passed ? '✅ 检测通过，已保存。该梯控已进入「合格待发」，可前往发货管理。' : '❌ 已记录为测试失败，可重新连接后点击「重新测试」。');
+        showToast(passed ? '✅ 检测通过，已保存。该梯控已进入「合格待发」，可前往发货管理。' : '❌ 已记录为测试失败，可重新连接后点击「重新测试」。', passed ? 'ok' : 'warn');
         if (passed && confirm('检测已通过，是否立即前往「发货管理」？')) switchFactoryTab('ship');
       }
     } catch (e) {
       F.busy = false; updateButtons();
-      alert('提交失败：' + e.message);
+      showToast('提交失败：' + e.message, 'err');
     }
   });
 

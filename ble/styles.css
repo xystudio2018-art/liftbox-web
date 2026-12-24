@@ -704,6 +704,9 @@ body {
     padding-bottom: calc(54px + env(safe-area-inset-bottom));
     overflow-x: hidden;
   }
+  /* iOS Safari / Bluefy 输入框 <16px 会触发自动放大；现场高频按钮触控热区 >=44px */
+  input, select, textarea { font-size: 16px !important; }
+  .btn, .tab { min-height: 44px; }
   .topbar {
     padding: 12px 12px 10px;
     gap: 10px;
@@ -864,6 +867,41 @@ body {
   gap: 8px 14px; padding: 8px 18px;
   background: #0d131d; border-bottom: 1px solid var(--line);
   font-size: 12px;
+}
+/* 默认折叠为一行极简状态条，释放首屏空间 */
+.sync-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; }
+.sync-summary-main {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--ev-text, var(--text)); font-weight: 500; font-size: 12.5px;
+}
+.sync-toggle { flex: 0 0 auto; min-height: 34px; }
+.sync-details { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; width: 100%; }
+.sync-bar.collapsed .sync-details { display: none; }
+.sync-bar:not(.collapsed) .sync-summary { display: none; }
+@media (max-width: 640px) {
+  .sync-summary-main { font-size: 13px; }
+  .sync-toggle { min-height: 44px; }
+}
+/* 顶栏返回按钮与门户下拉菜单 */
+.back-overview { flex: 0 0 auto; min-height: 34px; }
+.portal-menu { position: relative; }
+.portal-menu > summary { list-style: none; cursor: pointer; min-height: 34px; }
+.portal-menu > summary::-webkit-details-marker { display: none; }
+.portal-menu-pop {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 60;
+  min-width: 152px; padding: 6px; border-radius: 10px;
+  background: var(--ev-surface, #171e2b); border: 1px solid var(--ev-line-strong, #334155);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28); display: flex; flex-direction: column; gap: 2px;
+}
+.portal-menu-pop a {
+  padding: 8px 10px; border-radius: 6px; color: var(--ev-text, #e2e8f0);
+  font-size: 13px; white-space: nowrap;
+}
+.portal-menu-pop a:hover { background: var(--ev-surface-2, #1e293b); text-decoration: none; }
+@media (max-width: 640px) {
+  .connbtns .portal-menu { grid-column: 1 / -1; }
+  .connbtns .portal-menu > summary { width: 100%; justify-content: center; min-height: 44px; }
+  .connbtns .portal-menu-pop { right: 0; left: 0; }
 }
 .sync-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sync-pill {

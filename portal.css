@@ -74,7 +74,18 @@ a:hover { text-decoration: underline; }
 @media (max-width: 860px) { .pgrid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .pgrid2, .pgrid4 { grid-template-columns: 1fr; }
-  .ptop { padding: 10px 12px; }
+  /* 手机竖屏取消吸顶，避免地址栏 + 顶栏长期吃掉 1/3 屏幕 */
+  .ptop { position: static; padding: 8px 12px; gap: 6px 10px; }
+  .pbrand small { display: none; }
+  .pnav {
+    order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px;
+  }
+  .pnav::-webkit-scrollbar { display: none; }
+  .pnav a { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 36px; }
+  .pacct { margin-left: auto; }
+  /* iOS Safari / Bluefy：表单控件 <16px 会触发输入自动放大 */
+  .pfield input, .pfield select, .pfield textarea { font-size: 16px; }
   .pwrap { padding: 14px 12px 40px; }
   .pcard { padding: 14px; }
 }
@@ -93,7 +104,15 @@ a:hover { text-decoration: underline; }
 
 /* 步骤进度条 */
 .pstepper { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 14px 0 6px; }
-@media (max-width: 780px) { .pstepper { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* 移动端改为横向可滑动胶囊条（避免 4+3 两行零碎排布） */
+@media (max-width: 780px) {
+  .pstepper {
+    display: flex; overflow-x: auto; gap: 6px; padding-bottom: 4px;
+    scrollbar-width: none; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch;
+  }
+  .pstepper::-webkit-scrollbar { display: none; }
+  .pstep { flex: 0 0 auto; min-width: 104px; scroll-snap-align: center; }
+}
 .pstep {
   padding: 8px 6px; border-radius: 8px; border: 1px solid var(--ev-line);
   background: var(--ev-surface-2); text-align: center; font-size: 11px; color: var(--ev-muted);
@@ -153,8 +172,12 @@ a:hover { text-decoration: underline; }
 }
 .pmodal[hidden] { display: none; }
 .pmodal-card {
-  width: min(440px, 100%); background: var(--ev-surface); border: 1px solid var(--ev-line-strong);
+  width: min(440px, 100%); max-height: 90dvh; overflow-y: auto;
+  background: var(--ev-surface); border: 1px solid var(--ev-line-strong);
   border-radius: 12px; padding: 20px;
+}
+@media (max-width: 640px) {
+  .pmodal-card { padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 }
 .perr { color: var(--ev-danger-text); font-size: 12px; min-height: 16px; margin: 6px 0; }
 .pok { color: var(--ev-ok-text); font-size: 12px; }
@@ -185,4 +208,31 @@ a:hover { text-decoration: underline; }
   border: 1px solid var(--ev-line-strong);
   background: var(--ev-surface); color: var(--ev-text-soft);
   font-size: 12px; cursor: pointer;
+}
+
+/* 移动端项目表转为纵向卡片流，彻底消灭横向滚动 */
+@media (max-width: 640px) {
+  .ptable-wrap { overflow-x: visible; }
+  .ptable, .ptable tbody, .ptable tr, .ptable td { display: block; width: 100%; }
+  .ptable thead { display: none; }
+  .ptable tr.proj-row {
+    border: 1px solid var(--ev-line); border-radius: 10px;
+    margin-bottom: 10px; padding: 10px 12px;
+    background: var(--ev-surface-2);
+  }
+  .ptable tr.proj-row.is-selected { background: var(--ev-primary-soft); }
+  .ptable tr.proj-row.is-selected:hover { background: var(--ev-primary-soft); }
+  .ptable td { padding: 4px 0; border-bottom: 0; }
+  .ptable td::before {
+    content: attr(data-label); display: inline-block; min-width: 62px;
+    margin-right: 6px; color: var(--ev-muted); font-size: 11px;
+  }
+  .ptable td:first-child::before, .ptable td:last-child::before { display: none; }
+  .ptable td:first-child { padding-top: 0; font-size: 14px; }
+  .ptable td:first-child small { display: inline; margin-left: 6px; }
+  .ptable td:last-child { padding-top: 8px; }
+  .ptable td:last-child .prow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .ptable td:last-child .prow > * { min-height: 40px; padding: 8px 6px; }
+  .ptable tr:not(.proj-row) { padding: 0; border: 0; }
+  .ptable tr:not(.proj-row) td::before { display: none; }
 }
