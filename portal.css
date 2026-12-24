@@ -210,29 +210,29 @@ a:hover { text-decoration: underline; }
   font-size: 12px; cursor: pointer;
 }
 
-/* 移动端项目表转为纵向卡片流，彻底消灭横向滚动 */
+/* 仅前台项目表（.ptable-cards）在移动端转纵向卡片流；admin.html 的 .ptable 仍保持横向滚动表格 */
 @media (max-width: 640px) {
-  .ptable-wrap { overflow-x: visible; }
-  .ptable, .ptable tbody, .ptable tr, .ptable td { display: block; width: 100%; }
-  .ptable thead { display: none; }
-  .ptable tr.proj-row {
+  .ptable-wrap:has(.ptable-cards), .ptable-cards-wrap { overflow-x: visible; }
+  .ptable-cards, .ptable-cards tbody, .ptable-cards tr, .ptable-cards td { display: block; width: 100%; }
+  .ptable-cards thead { display: none; }
+  .ptable-cards tr.proj-row {
     border: 1px solid var(--ev-line); border-radius: 10px;
     margin-bottom: 10px; padding: 10px 12px;
     background: var(--ev-surface-2);
   }
-  .ptable tr.proj-row.is-selected { background: var(--ev-primary-soft); }
-  .ptable tr.proj-row.is-selected:hover { background: var(--ev-primary-soft); }
-  .ptable td { padding: 4px 0; border-bottom: 0; }
-  .ptable td::before {
+  .ptable-cards tr.proj-row.is-selected { background: var(--ev-primary-soft); }
+  .ptable-cards tr.proj-row.is-selected:hover { background: var(--ev-primary-soft); }
+  .ptable-cards td { padding: 4px 0; border-bottom: 0; }
+  .ptable-cards td::before {
     content: attr(data-label); display: inline-block; min-width: 62px;
     margin-right: 6px; color: var(--ev-muted); font-size: 11px;
   }
-  .ptable td:first-child::before, .ptable td:last-child::before { display: none; }
-  .ptable td:first-child { padding-top: 0; font-size: 14px; }
-  .ptable td:first-child small { display: inline; margin-left: 6px; }
-  .ptable td:last-child { padding-top: 8px; }
-  .ptable td:last-child .prow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .ptable td:last-child .prow > * { min-height: 40px; padding: 8px 6px; }
-  .ptable tr:not(.proj-row) { padding: 0; border: 0; }
-  .ptable tr:not(.proj-row) td::before { display: none; }
+  .ptable-cards td:first-child::before, .ptable-cards td:last-child::before { display: none; }
+  .ptable-cards td:first-child { padding-top: 0; font-size: 14px; }
+  .ptable-cards td:first-child small { display: inline; margin-left: 6px; }
+  .ptable-cards td:last-child { padding-top: 8px; }
+  .ptable-cards td:last-child .prow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .ptable-cards td:last-child .prow > * { min-height: 40px; padding: 8px 6px; }
+  .ptable-cards tr:not(.proj-row) { padding: 0; border: 0; }
+  .ptable-cards tr:not(.proj-row) td::before { display: none; }
 }
