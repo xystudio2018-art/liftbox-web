@@ -1,0 +1,8 @@
+name = "elevator-portal"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "elevator-db"
+database_id = "579fac03-69d7-4d76-8405-d0acb8f48051"

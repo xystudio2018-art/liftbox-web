@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梯控线束选型系统 · 电梯按钮连接器匹配</title>
+<link rel="stylesheet" href="/theme-tokens.css">
+<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="theme-connector.css">
+<script src="/theme.js"></script>
+
+<!-- ===== 首屏加载进度条（尽早注入，网速慢时给出反馈） ===== -->
+<style id="bootStyle">
+#bootScreen{position:fixed;inset:0;z-index:99999;background:#f6f8fc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .35s ease}
+#bootScreen.done{opacity:0;pointer-events:none}
+#bootScreen .boot-logo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;color:#0f172a}
+#bootScreen .boot-logo .bm{width:34px;height:34px;display:grid;place-items:center;background:#eff6ff;border-radius:9px}
+#bootScreen .boot-track{width:min(320px,72vw);height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+#bootScreen .boot-bar{height:100%;width:0;background:linear-gradient(90deg,#1f6feb,#0ea5e9);border-radius:99px;transition:width .2s ease}
+#bootScreen .boot-txt{font-size:12.5px;color:#64748b;min-height:18px}
+#bootScreen .boot-sub{font-size:11px;color:#94a3b8}
+</style>
+<script>
+(function(){
+  // 关键资源列表（体积较大的脚本），用于计算真实进度
+  var KEY = ['data.js','survey-i18n.js','site-i18n.js','data-i18n.js','connectors.js','app.js'];
+  var startedAt = Date.now();
+  function makeUI(){
+    if (document.getElementById('bootScreen')) return;
+    var d = document.createElement('div'); d.id = 'bootScreen';
+    d.innerHTML = '<div class="boot-logo"><span class="bm"><svg viewBox="0 0 40 40" width="26" height="26"><rect x="6" y="10" width="28" height="22" rx="4" fill="#1f6feb"/><rect x="11" y="15" width="6" height="6" rx="1" fill="#fff"/><rect x="23" y="15" width="6" height="6" rx="1" fill="#fff"/></svg></span>梯控线束选型系统</div>' +
+      '<div class="boot-track"><div class="boot-bar" id="bootBar"></div></div>' +
+      '<div class="boot-txt" id="bootTxt">正在准备页面资源…</div>' +
+      '<div class="boot-sub">首次加载或网速较慢时，请稍候</div>';
+    (document.body || document.documentElement).appendChild(d);
+  }
+  makeUI();
+  function entries(){ try { return performance.getEntriesByType('resource').map(function(e){return e.name;}); } catch(e){ return []; } }
+  function tick(){
+    var es = entries(), done = 0;
+    KEY.forEach(function(k){ if (es.some(function(u){ return u.indexOf(k) >= 0; })) done++; });
+    var pct = Math.round(done / KEY.length * 100);
+    var bar = document.getElementById('bootBar'), txt = document.getElementById('bootTxt');
+    if (bar) bar.style.width = pct + '%';
+    if (txt) txt.textContent = '正在加载页面资源… ' + done + '/' + KEY.length;
+  }
+  var iv = setInterval(tick, 100); tick();
+  function finish(){
+    clearInterval(iv);
+    var bar = document.getElementById('bootBar'), txt = document.getElementById('bootTxt'), sc = document.getElementById('bootScreen');
+    if (bar) bar.style.width = '100%';
+    if (txt) txt.textContent = '加载完成';
+    // 至少显示 350ms，避免一闪而过
+    var wait = Math.max(0, 350 - (Date.now() - startedAt));
+    setTimeout(function(){ if (sc) sc.classList.add('done'); setTimeout(function(){ if (sc && sc.parentNode) sc.parentNode.removeChild(sc); }, 400); }, wait);
+  }
+  if (document.readyState === 'complete') finish();
+  else window.addEventListener('load', finish);
+})();
+</script>
+
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+        <rect x="6" y="10" width="28" height="22" rx="4" fill="#1f6feb"/>
+        <rect x="11" y="15" width="6" height="6" rx="1" fill="#fff"/>
+        <rect x="23" y="15" width="6" height="6" rx="1" fill="#fff"/>
+        <path d="M20 4v6M20 4l-3 3M20 4l3 3" stroke="#1f6feb" stroke-width="2" fill="none"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title" data-i18n="brandTitle">梯控线束选型系统</div>
+      <div class="brand-sub" data-i18n="brandSub">梯控线束选型系统</div>
+    </div>
+  </div>
+  <nav class="nav" id="mainNav">
+    <a href="#survey" class="active" data-view="survey" id="navSurvey" data-i18n="navSurvey">勘测指南</a>
+    <a href="#wizard" data-view="wizard" data-i18n="navWizard">选型向导</a>
+    <a href="#guide" data-view="guide" data-i18n="navGuide">接线说明</a>
+  </nav>
+  <div class="topbar-right">
+    <div class="acct-bar" id="userAcctBar" hidden>
+      <span class="acct-id" id="userAcctLabel"></span>
+      <button type="button" class="acct-btn" id="openHistoryBtn">历史记录</button>
+      <button type="button" class="acct-btn ghost" id="switchAcctBtn">切换账号</button>
+    </div>
+    <label class="lang-picker topbar-lang">
+      <span aria-hidden="true">🌐</span>
+      <select id="surveyLangSelect" aria-label="Language"></select>
+    </label>
+  </div>
+</header>
+
+<!-- 首次进入账号识别弹层（邮箱 / 手机号，用于实时保存进度与追踪历史） -->
+<div class="modal" id="entryModal" hidden>
+  <div class="modal-box entry-box">
+    <h2 id="entryTitle">请输入邮箱或电话号码</h2>
+    <p class="muted" id="entryLead">用于实时保存您的选型进度、追踪提交状态，以及下次重新进入时查看历史记录。</p>
+    <form id="entryForm" autocomplete="on">
+      <input type="text" id="entryInput" class="entry-input" required placeholder="例如 name@company.com 或 13800138000">
+      <div class="entry-err" id="entryErr"></div>
+      <button type="submit" class="btn primary" id="entrySubmit" style="width:100%;margin-top:8px">确认</button>
+    </form>
+    <p class="entry-tip" id="entryTip">进度会实时保存，更换设备后输入同一账号也能恢复记录（除非管理员已删除）</p>
+  </div>
+</div>
+
+<!-- 历史提交记录弹层 -->
+<div class="modal" id="historyModal" hidden>
+  <div class="modal-box" style="max-width:720px">
+    <button class="modal-close" id="historyClose">×</button>
+    <h2 id="historyTitle">我的历史提交记录</h2>
+    <div id="historyList" class="history-list"></div>
+  </div>
+</div>
+
+<main>
+  <section class="hero" id="hero">
+    <div class="hero-inner">
+      <h1 data-i18n="heroTitle">快速匹配电梯按钮转接线束</h1>
+      <p data-i18n="heroDesc" style="white-space:pre-line">根据按钮连接器型号与线序，自动匹配对应的梯控转接线束。
+机器人远程呼叫电梯：继电器常开、并联跨接在按钮信号线上，吸合即等效按下该层按钮。</p>
+    </div>
+  </section>
+
+  <!-- ========== SURVEY GUIDE (STEP 0) ========== -->
+  <section id="survey" class="section">
+    <div class="survey-head">
+      <div>
+        <div class="survey-badge" id="svBadge">STEP 0 · 现场勘测指引</div>
+        <h2 id="svTitle">选型前现场勘测指南</h2>
+        <p class="muted" id="svLead">开始匹配线束前，请先按以下步骤完成电梯按钮连接器与开关信号引脚的现场勘测。</p>
+      </div>
+      <div class="survey-head-tools">
+      </div>
+    </div>
+
+    <!-- 安全提示与工具准备卡片 -->
+    <div class="survey-card" id="surveyPrepCard">
+      <div class="safety-banner">
+        <div class="safety-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3L2 20h20L12 3z"/>
+            <line x1="12" y1="10" x2="12" y2="14"/>
+            <circle cx="12" cy="17.5" r="0.8" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h3 id="svWarnTitle">安全操作警示：仅限专业电梯维保人员操作</h3>
+          <p id="svWarnBody">本勘测涉及打开电梯轿厢操纵盘（COP）及带电/低压信号端检查，必须由具备资质的专业电梯维保人员按照现场安全规范执行，严禁非专业人员擅自拆装电梯部件。</p>
+        </div>
+      </div>
+
+      <h4 class="tools-heading" id="svToolsTitle">勘测前请准备以下工具</h4>
+      <div class="tools-grid">
+        <div class="tool-item">
+          <div class="tool-ico">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="5" y="2" width="14" height="20" rx="2"/>
+              <rect x="8" y="5" width="8" height="5" rx="1"/>
+              <circle cx="12" cy="15" r="3.2"/>
+              <path d="M12 15l2-2"/>
+            </svg>
+          </div>
+          <div>
+            <div class="tool-name" id="svTool1Title">数字万用表</div>
+            <div class="tool-desc" id="svTool1Desc">需支持蜂鸣通断 / 二极管档位</div>
+          </div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-ico">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="6" y="2" width="12" height="20" rx="2.5"/>
+              <circle cx="12" cy="17.5" r="1"/>
+              <path d="M9 6h6"/>
+            </svg>
+          </div>
+          <div>
+            <div class="tool-name" id="svTool2Title">手机或相机</div>
+            <div class="tool-desc" id="svTool2Desc">用于清晰拍摄线色顺序与连接器外形</div>
+          </div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-ico">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="7.5" cy="15.5" r="4"/>
+              <path d="M10.5 12.5L20 3M17 6l3 3M14.5 8.5l2.5 2.5"/>
+            </svg>
+          </div>
+          <div>
+            <div class="tool-name" id="svTool3Title">COP 钥匙 / 螺丝刀</div>
+            <div class="tool-desc" id="svTool3Desc">用于安全开启轿厢操纵盘面板</div>
+          </div>
+        </div>
+        <div class="tool-item">
+          <div class="tool-ico">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/>
+              <path d="M13.5 6.5l4 4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="tool-name" id="svTool4Title">记录便签 / 笔</div>
+            <div class="tool-desc" id="svTool4Desc">记录按钮开关信号对应的两个引脚编号</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="survey-prep-actions">
+        <button class="btn primary lg" id="startSurveyAnim">▶ <span id="svBtnStart">开始观看 3D 勘测指南</span></button>
+        <button class="btn ghost" id="skipToWizard">我已了解测试方法，直接选型 →</button>
+      </div>
+    </div>
+
+    <!-- 3D 勘测动画播放器 -->
+    <div class="survey-player" id="surveyPlayerCard" hidden>
+      <div class="player-top">
+        <div class="survey-steps-nav" id="surveyStepsNav"></div>
+      </div>
+
+      <div class="survey-stage-wrap">
+        <div class="survey-3d-stage" id="survey3dStage"></div>
+        <div class="survey-callouts" id="surveyCallouts"></div>
+        <div class="stage-overlay-tools">
+          <button class="btn small" id="svResetCam">重置视角</button>
+        </div>
+        <div class="survey-subtitle" id="surveySubtitleBar">
+          <div class="sub-title" id="svStepTitle"></div>
+          <div class="sub-text" id="svStepSub"></div>
+        </div>
+      </div>
+
+      <div class="player-controls">
+        <div class="ctrl-group">
+          <button class="btn small" id="svPrev">上一步</button>
+          <button class="btn small primary" id="svPlayPause">暂停</button>
+          <button class="btn small" id="svNext">下一步</button>
+          <button class="btn small ghost" id="svReplay">重播</button>
+        </div>
+        <div class="ctrl-hint muted" id="svDragHint">左键拖动旋转视角 · 滚轮缩放 · 右键平移 · 点击下方步骤可快速跳转</div>
+        <button class="btn primary" id="finishSurveyBtn">勘测完成，进入选型向导 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== WIZARD ========== -->
+  <section id="wizard" class="section">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="wizTitle">选型向导</h2>
+        <p class="muted" data-i18n="wizLead">四步完成线束匹配：选品牌 → 选连接器 → 对线序 → 出结果</p>
+      </div>
+      <div class="stepper">
+        <div class="step active" data-step="1"><span>1</span> <em data-i18n="st1">品牌</em></div>
+        <div class="step" data-step="2"><span>2</span> <em data-i18n="st2">连接器</em></div>
+        <div class="step" data-step="3"><span>3</span> <em data-i18n="st3">线序</em></div>
+        <div class="step" data-step="4"><span>4</span> <em data-i18n="st4">结果</em></div>
+      </div>
+    </div>
+
+    <div class="draft-banner" id="draftBanner" hidden>
+      <span id="draftBannerText"></span>
+      <button type="button" class="btn small ghost" id="draftBackSurveyBtn">← 返回勘测引导</button>
+      <button type="button" class="btn small ghost" id="draftClearBtn">清空重来</button>
+    </div>
+
+    <!-- Step 1: 品牌 -->
+    <div class="wizard-step" id="step1">
+      <h3 data-i18n="s1Title">第一步：选择电梯品牌（可选）</h3>
+      <p class="muted" data-i18n="s1Lead">选择品牌后，将优先推荐该品牌常见的连接器型号；也可以跳过，直接查看全部连接器。</p>
+      <div class="brand-search-bar">
+        <input type="search" id="brandSearch" class="brand-search-input" data-i18n-placeholder="brandSearchPh" placeholder="搜索品牌名称或英文缩写（如 HITACHI / SJEC / 奥的斯）…" autocomplete="off">
+      </div>
+      <div class="brand-picker-layout">
+        <div class="brand-select-wrap" id="brandSelectWrap">
+          <div id="brandSelect"></div>
+        </div>
+        <div class="brand-alpha-rail" id="brandAlphaRail" aria-label="A-Z index"></div>
+      </div>
+      <div class="brand-note" id="brandNote"></div>
+      <div class="wizard-actions">
+        <button class="btn primary" id="toStep2" data-i18n="toStep2">下一步：选择连接器 →</button>
+      </div>
+    </div>
+
+    <!-- Step 2: 连接器 -->
+    <div class="wizard-step" id="step2" hidden>
+      <h3 data-i18n="s2Title">第二步：选择电梯按钮的连接器型号</h3>
+      <p class="muted" id="connectorHint">观察电梯按钮上原有的连接器外形与针脚数，选择与现场一致的连接器（可点击对比）。</p>
+      <div id="commonSection" hidden>
+        <div class="section-label" data-i18n="commonLabel">⭐ 该品牌常见连接器（优先推荐）</div>
+        <div class="connector-grid" id="commonGrid"></div>
+      </div>
+      <div id="otherSection">
+        <div class="section-label" id="otherLabel">其他连接器</div>
+        <div class="filter-bar">
+          <div class="filter-group">
+            <span class="filter-label" data-i18n="pinFilterLabel">针脚数（PIN）：</span>
+            <div class="filter-chips" id="pinFilter">
+              <button class="fchip active" data-pins="all" data-i18n="filterAll">全部</button>
+              <button class="fchip" data-pins="3">3P</button>
+              <button class="fchip" data-pins="4">4P</button>
+              <button class="fchip" data-pins="5">5P</button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <span class="filter-label" data-i18n="pitchFilterLabel">间距：</span>
+            <div class="filter-chips" id="pitchFilter">
+              <button class="fchip active" data-pitch="all" data-i18n="filterAll">全部</button>
+              <button class="fchip" data-pitch="2.54">2.54mm</button>
+              <button class="fchip" data-pitch="2">2.0mm</button>
+              <button class="fchip" data-pitch="1.5">1.5mm</button>
+              <button class="fchip" data-pitch="1.25">1.25mm</button>
+            </div>
+          </div>
+        </div>
+        <div class="connector-grid" id="connectorGrid"></div>
+      </div>
+      <div class="none-photo-notice" id="nonePhotoNotice" hidden></div>
+      <div class="wizard-actions">
+        <button class="btn ghost" id="backToBrand" data-i18n="back">← 上一步</button>
+        <button class="btn primary" id="toStep3" disabled data-i18n="toStep3">下一步：核对线序 →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: 线序 -->
+    <div class="wizard-step" id="step3" hidden>
+      <h3 data-i18n="s3Title">第三步：核对按钮端线序</h3>
+      <p class="muted" data-i18n="s3Lead">请勾选刚才万用表测出蜂鸣的两个开关信号脚（统一用绿色标示，无需区分线色）。</p>
+      <div class="pin-edit-wrap">
+        <div id="pinEditor" class="pin-editor"></div>
+        <div class="pin-preview" id="pinPreview"></div>
+      </div>
+      <div class="matched-hint" id="matchHint"></div>
+      <div class="wizard-actions">
+        <button class="btn ghost" id="backStep2" data-i18n="back">← 上一步</button>
+        <button class="btn primary" id="toStep4" disabled data-i18n="toStep4">下一步：查看匹配结果 →</button>
+      </div>
+    </div>
+
+    <!-- Step 4: 结果 -->
+    <div class="wizard-step" id="step4" hidden>
+      <h3 data-i18n="s4Title">第四步：匹配结果</h3>
+      <div id="resultArea"></div>
+
+      <!-- 报告提交 -->
+      <div class="report-submit" id="reportSubmit">
+        <h4 data-i18n="rpTitle">提交选型报告</h4>
+        <p class="muted" data-i18n="rpLead">如需存档或让后台协助核对，请填写以下信息并提交。</p>
+        <div class="report-form">
+          <label><span data-i18n="rpName">联系人 *</span><input type="text" id="rpName" required data-i18n-placeholder="rpNamePh" placeholder="姓名（必填）"></label>
+          <label><span data-i18n="rpPhone">联系电话 *</span><input type="text" id="rpPhone" required data-i18n-placeholder="rpPhonePh" placeholder="手机号（必填）"></label>
+          <label><span data-i18n="rpCompany">公司/项目地址 *</span><input type="text" id="rpCompany" required data-i18n-placeholder="rpCompanyPh" placeholder="公司名称或项目详细地址（必填）"></label>
+          <label><span data-i18n="rpHarness">选定线束</span><select id="rpHarness"></select></label>
+          <label class="full"><span data-i18n="rpNote">备注</span><textarea id="rpNote" rows="2" data-i18n-placeholder="rpNotePh" placeholder="现场情况说明"></textarea></label>
+        </div>
+        <div class="photo-upload-box" id="photoUploadBox">
+          <div class="pu-title" id="puTitle">请上传按钮的两张清晰照片（必填）</div>
+          <div class="pu-lead muted" id="puLead">提交前必须同时上传以下两张照片（会自动压缩上传）：</div>
+          <div class="pu-grid">
+            <div class="pu-slot" id="puSlot1">
+              <div class="pu-slot-title" id="puSlot1Title">照片 1：线束端连接器</div>
+              <div class="pu-slot-hint" id="puSlot1Hint">拍清楚拔下来的胶壳外形与各根线色顺序</div>
+              <div class="pu-preview" id="puPrev1"></div>
+              <div class="pu-actions">
+                <label class="btn small ghost pu-file-btn">
+                  <span id="puBtn1">点击上传 / 拍照</span>
+                  <input type="file" id="puFile1" accept="image/*" hidden>
+                </label>
+                <button type="button" class="btn small danger" id="puDel1" hidden>删除</button>
+              </div>
+            </div>
+            <div class="pu-slot" id="puSlot2">
+              <div class="pu-slot-title" id="puSlot2Title">照片 2：按钮端针座/接口</div>
+              <div class="pu-slot-hint" id="puSlot2Hint">拍清楚按钮背面针脚数量、间距与型号标识</div>
+              <div class="pu-preview" id="puPrev2"></div>
+              <div class="pu-actions">
+                <label class="btn small ghost pu-file-btn">
+                  <span id="puBtn2">点击上传 / 拍照</span>
+                  <input type="file" id="puFile2" accept="image/*" hidden>
+                </label>
+                <button type="button" class="btn small danger" id="puDel2" hidden>删除</button>
+              </div>
+            </div>
+          </div>
+          <div class="pu-status" id="puStatus"></div>
+        </div>
+        <div class="submit-row">
+          <button class="btn primary" id="submitReport" data-i18n="rpSubmit">提交报告</button>
+          <span id="submitMsg" class="muted"></span>
+        </div>
+      </div>
+      <div class="wizard-actions">
+        <button class="btn ghost" id="backStep3" data-i18n="backStep3">← 重新选择</button>
+        <button class="btn ghost" id="resetWizard" data-i18n="resetWizard">重新开始</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== GALLERY ========== -->
+  <section id="gallery" class="section alt">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="galTitle">连接器图库（3D 效果图对比）</h2>
+        <p class="muted" data-i18n="galLead">各类按钮连接器的等轴测 3D 效果图，支持直观对比针脚数与线序。</p>
+      </div>
+      <div class="compare-bar">
+        <label><input type="checkbox" id="compareMode"> <span data-i18n="compareMode">对比模式（最多选 3 个）</span></label>
+        <span id="compareCount" class="muted">已选 0</span>
+        <button class="btn small" id="compareBtn" disabled data-i18n="compareBtn">对比</button>
+      </div>
+    </div>
+    <div class="gallery-grid" id="galleryGrid"></div>
+  </section>
+
+  <!-- ========== DATABASE ========== -->
+  <section id="database" class="section">
+    <div class="section-head">
+      <div>
+        <h2 data-i18n="dbTitle">线束数据库</h2>
+        <p class="muted" data-i18n="dbLead">14 种梯控转接线束的完整线序表（P1 为梯控端 8P 统一接口，P2/P3 为按钮端转接头）。</p>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="db-table" id="dbTable">
+        <thead>
+          <tr>
+            <th data-i18n="thId">编号 / 型号</th><th data-i18n="thConn">按钮端连接器</th><th data-i18n="thPins">针脚</th><th data-i18n="thOrder">按钮端线序（针脚→线色）</th>
+            <th data-i18n="thMap">梯控端映射（P1→P2）</th><th data-i18n="thSig">关键信号</th><th data-i18n="thDraw">图纸</th>
+          </tr>
+        </thead>
+        <tbody id="dbBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ========== GUIDE ========== -->
+  <section id="guide" class="section alt">
+    <div class="section-head"><div><h2 data-i18n="guideTitle">接线与控制原理</h2><p class="muted" data-i18n="guideLead">本系统用于机器人远程呼叫电梯（非刷卡门禁）。梯控板内置常开继电器与光耦采样电路，分别负责呼梯控制与按钮灯检测。</p></div></div>
+    <div class="guide-grid">
+      <div class="guide-card">
+        <h3 data-i18n="g1Title">转接线束结构</h3>
+        <p data-i18n="g1P">每条线束一端为固定 8P 双排接口（P1：HC-PH-2x4Y-05，线序不可调，插入梯控板）；另一端分为 P2 / P3 两个同序转接头（一公一母），P2 插入电梯按钮连接器，P3 接回原电梯按钮线束。</p>
+        <ul>
+          <li data-i18n="g1L1">线材规格：白、黄、黑（或空）、红 4 芯 AWM 1007 26AWG（超小间距可用 28AWG），标准线长 600mm</li>
+          <li data-i18n="g1L2">开关信号（白 P1-1/5、黄 P1-2/6）：并联接入梯控板内部常开继电器（无极性干接点），吸合即等效按下按钮</li>
+          <li data-i18n="g1L3">灯电流检测（红 P1-4/8）：串联接入梯控板内部光耦/采样电路，仅需接入按钮 LED 任意一端即可检测亮灭</li>
+          <li data-i18n="g1L4">直通参考线（黑 P1-3/7）：梯控板内部直通不经采样电路，4 线制接另一端灯线，3 线制按钮可悬空不接</li>
+        </ul>
+      </div>
+      <div class="guide-card">
+        <h3 data-i18n="g2Title">继电器并联 &amp; 光耦灯检测原理</h3>
+        <div class="relay-diagram">
+          <svg viewBox="0 0 720 296" width="100%" role="img" aria-label="Inline adapter wiring: original elevator harness to P3, control board P1 (relay and optocoupler), P2 back to button">
+            <!-- 顶部总览说明 -->
+            <text x="360" y="18" text-anchor="middle" font-size="11" fill="#475569" data-i18n="svgTopNote">转接线串接在「原电梯线束」与「原按钮」之间：原线插 P3，转接线 P2 插回原按钮</text>
+
+            <!-- 水平贯穿导线（先画在底层，确保不压住任何 P3/P2 框内文字） -->
+            <!-- 白线 P1-5 <-> P1-1 -->
+            <line x1="130" y1="120" x2="590" y2="120" stroke="#64748b" stroke-width="5"/>
+            <line x1="130" y1="120" x2="590" y2="120" stroke="#f8fafc" stroke-width="2.8"/>
+            <!-- 黄线 P1-6 <-> P1-2 -->
+            <line x1="130" y1="148" x2="590" y2="148" stroke="#ca8a04" stroke-width="3.2"/>
+            <!-- 红线 P1-8 <-> P1-4（在梯控板内被光耦框串联断开） -->
+            <line x1="130" y1="190" x2="590" y2="190" stroke="#ef4444" stroke-width="3.2"/>
+            <!-- 黑线 P1-7 <-> P1-3（内部直通） -->
+            <line x1="130" y1="220" x2="590" y2="220" stroke="#1e293b" stroke-width="3.0"/>
+
+            <!-- 左侧通道 Pin 标签（纯白背景留足间距） -->
+            <text x="230" y="111" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">白 P1-5</text>
+            <text x="230" y="162" text-anchor="middle" font-size="9.5" font-weight="600" fill="#a16207">黄 P1-6</text>
+            <text x="230" y="182" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b91c1c">红 P1-8</text>
+            <text x="230" y="234" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">黑 P1-7</text>
+
+            <!-- 右侧通道 Pin 标签 -->
+            <text x="490" y="111" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">白 P1-1</text>
+            <text x="490" y="162" text-anchor="middle" font-size="9.5" font-weight="600" fill="#a16207">黄 P1-2</text>
+            <text x="490" y="182" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b91c1c">红 P1-4</text>
+            <text x="490" y="234" text-anchor="middle" font-size="9.5" font-weight="600" fill="#334155">黑 P1-3</text>
+
+            <!-- 左侧：原电梯按钮线束（来线端） -->
+            <rect x="12" y="42" width="118" height="208" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>
+            <text x="71" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">原电梯线束</text>
+            <text x="71" y="80" text-anchor="middle" font-size="9.3" fill="#64748b">（电梯控制器来线）</text>
+            <circle cx="130" cy="120" r="4" fill="#f8fafc" stroke="#475569" stroke-width="1.4"/>
+            <circle cx="130" cy="148" r="4" fill="#facc15" stroke="#a16207" stroke-width="1.4"/>
+            <circle cx="130" cy="190" r="4" fill="#ef4444" stroke="#991b1b" stroke-width="1.4"/>
+            <circle cx="130" cy="220" r="4" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+            <text x="71" y="124" text-anchor="middle" font-size="10.2" fill="#334155">原开关线 1</text>
+            <text x="71" y="152" text-anchor="middle" font-size="10.2" fill="#854d0e">原开关线 2</text>
+            <text x="71" y="194" text-anchor="middle" font-size="10.2" fill="#991b1b">原灯线 1</text>
+            <text x="71" y="224" text-anchor="middle" font-size="10.2" fill="#334155">原灯线 2 (可无)</text>
+            <text x="71" y="241" text-anchor="middle" font-size="9" fill="#64748b">拔下原插头接入 P3</text>
+
+            <!-- P3 接头（文字放在导线区域外上方，干净无压线） -->
+            <rect x="148" y="64" width="52" height="172" rx="8" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+            <text x="174" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">P3</text>
+            <text x="174" y="99" text-anchor="middle" font-size="8.8" fill="#92400e">转接线</text>
+            <text x="174" y="111" text-anchor="middle" font-size="8.8" fill="#92400e">母/公端</text>
+            <circle cx="174" cy="120" r="3.5" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/>
+            <circle cx="174" cy="148" r="3.5" fill="#facc15" stroke="#a16207" stroke-width="1.2"/>
+            <circle cx="174" cy="190" r="3.5" fill="#ef4444" stroke="#991b1b" stroke-width="1.2"/>
+            <circle cx="174" cy="220" r="3.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+
+            <!-- 中间绿色大框：机器人控制器（梯控板内部） -->
+            <rect x="260" y="34" width="200" height="222" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+            <text x="360" y="54" text-anchor="middle" font-size="11.5" font-weight="700" fill="#166534" data-i18n="svgCtrl">机器人控制器（梯控板内部）</text>
+
+            <!-- 梯控板内部重绘白/黄/红/黑线段（盖住底层透明区域） -->
+            <line x1="260" y1="120" x2="460" y2="120" stroke="#64748b" stroke-width="5"/>
+            <line x1="260" y1="120" x2="460" y2="120" stroke="#f8fafc" stroke-width="2.8"/>
+            <line x1="260" y1="148" x2="460" y2="148" stroke="#ca8a04" stroke-width="3.2"/>
+
+            <!-- 并联引线到常开继电器 -->
+            <line x1="312" y1="120" x2="312" y2="96" stroke="#2563eb" stroke-width="1.8"/>
+            <line x1="408" y1="148" x2="408" y2="96" stroke="#2563eb" stroke-width="1.8"/>
+            <circle cx="312" cy="120" r="3" fill="#2563eb"/>
+            <circle cx="408" cy="148" r="3" fill="#2563eb"/>
+            <rect x="302" y="66" width="116" height="36" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+            <text x="360" y="82" text-anchor="middle" font-size="10.8" font-weight="700" fill="#1d4ed8" data-i18n="svgRelay">常开继电器 (NO)</text>
+            <text x="360" y="95" text-anchor="middle" font-size="8.6" fill="#1e40af">并联跨接 · 吸合=呼梯</text>
+
+            <!-- 红线串联接入光耦/采样电路 -->
+            <line x1="260" y1="190" x2="300" y2="190" stroke="#ef4444" stroke-width="3.2"/>
+            <rect x="300" y="170" width="120" height="38" rx="7" fill="#fff1f2" stroke="#e11d48" stroke-width="1.6"/>
+            <text x="360" y="186" text-anchor="middle" font-size="10.6" font-weight="700" fill="#be123c">光耦 / 采样电路</text>
+            <text x="360" y="200" text-anchor="middle" font-size="8.6" fill="#9f1239">串联检测电流 · 判灯亮灭</text>
+            <line x1="420" y1="190" x2="460" y2="190" stroke="#ef4444" stroke-width="3.2"/>
+
+            <!-- 黑线内部直通 -->
+            <line x1="260" y1="220" x2="460" y2="220" stroke="#1e293b" stroke-width="3" stroke-dasharray="6 3"/>
+            <text x="360" y="234" text-anchor="middle" font-size="8.8" fill="#334155">内部直通（3线制可悬空）</text>
+
+            <text x="360" y="249" text-anchor="middle" font-size="9.3" font-weight="600" fill="#15803d">P1 固定接口：HC-PH-2x4Y-05 (8P)</text>
+
+            <!-- P2 接头（文字放在导线区域外上方，干净无压线） -->
+            <rect x="520" y="64" width="52" height="172" rx="8" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+            <text x="546" y="84" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">P2</text>
+            <text x="546" y="99" text-anchor="middle" font-size="8.8" fill="#92400e">转接线</text>
+            <text x="546" y="111" text-anchor="middle" font-size="8.8" fill="#92400e">插回端</text>
+            <circle cx="546" cy="120" r="3.5" fill="#f8fafc" stroke="#475569" stroke-width="1.2"/>
+            <circle cx="546" cy="148" r="3.5" fill="#facc15" stroke="#a16207" stroke-width="1.2"/>
+            <circle cx="546" cy="190" r="3.5" fill="#ef4444" stroke="#991b1b" stroke-width="1.2"/>
+            <circle cx="546" cy="220" r="3.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+
+            <!-- 右侧：原电梯按钮模块 -->
+            <rect x="590" y="42" width="118" height="208" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>
+            <text x="649" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">原电梯按钮</text>
+            <text x="649" y="80" text-anchor="middle" font-size="9.3" fill="#64748b">（接回原按钮接口）</text>
+
+            <circle cx="590" cy="120" r="4" fill="#f8fafc" stroke="#475569" stroke-width="1.4"/>
+            <circle cx="590" cy="148" r="4" fill="#facc15" stroke="#a16207" stroke-width="1.4"/>
+            <rect x="603" y="108" width="92" height="50" rx="6" fill="#fef9c3" stroke="#eab308" stroke-width="1.4"/>
+            <text x="649" y="129" text-anchor="middle" font-size="10.5" font-weight="600" fill="#854d0e" data-i18n="svgBtn">开关触点</text>
+            <text x="649" y="145" text-anchor="middle" font-size="8.8" fill="#a16207">人工按压仍有效</text>
+
+            <circle cx="590" cy="190" r="4" fill="#ef4444" stroke="#991b1b" stroke-width="1.4"/>
+            <circle cx="590" cy="220" r="4" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+            <rect x="603" y="177" width="92" height="52" rx="6" fill="#fee2e2" stroke="#ef4444" stroke-width="1.4"/>
+            <text x="649" y="199" text-anchor="middle" font-size="10.5" font-weight="600" fill="#991b1b">按钮指示灯</text>
+            <text x="649" y="214" text-anchor="middle" font-size="8.8" fill="#b91c1c">LED 亮 = 有电流</text>
+
+            <text x="649" y="241" text-anchor="middle" font-size="9" fill="#64748b">P2 插回原按钮插座</text>
+
+            <!-- 底部总结 -->
+            <text x="360" y="278" text-anchor="middle" font-size="10.5" fill="#475569" data-i18n="svgBotNote">原电梯线束 ↔ P3 ↔ 梯控板 P1（继电器并联呼梯 · 光耦串联测灯） ↔ P2 ↔ 原按钮</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="disclaimer-box" id="guideDisclaimer">
+      <b data-i18n="disclaimerTitle">免责声明：</b><span data-i18n="disclaimerBody">本页面展示的连接器图片、3D 模型、针脚定义及接线原理图仅供现场勘测与选型参考。由于不同电梯品牌、生产批次及现场改造情况可能存在差异，实际选型与施工接线请务必以现场实物测量结果及专业维保人员核验为准。</span>
+    </div>
+  </section>
+</main>
+
+<!-- 3D 交互查看器 -->
+<div class="modal viewer-modal" id="viewerModal" hidden>
+  <div class="viewer-box">
+    <button class="modal-close" id="viewerClose">×</button>
+    <div class="viewer-head">
+      <h2 id="viewerTitle">3D 交互查看</h2>
+      <div class="viewer-tools">
+        <button class="btn small" id="viewerReset" data-i18n="viewerReset">重置视角</button>
+        <button class="btn small" id="viewerAuto" data-on="0" data-i18n="viewerAutoOff">自动旋转：关</button>
+      </div>
+    </div>
+    <div class="viewer-stage" id="viewerStage">
+      <div class="viewer-loading" id="viewerLoading" data-i18n="viewerLoading">模型加载中…</div>
+    </div>
+    <div class="viewer-tip" data-i18n="viewerTip">🖱️ 左键拖动旋转 · 滚轮缩放 · 右键平移</div>
+  </div>
+</div>
+
+<!-- Compare modal -->
+<div class="modal" id="compareModal" hidden>
+  <div class="modal-box">
+    <button class="modal-close" id="compareClose">×</button>
+    <h2 data-i18n="compareTitle">连接器对比</h2>
+    <div id="compareContent"></div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div data-i18n="footer1">梯控线束选型系统</div>
+  <div class="muted" data-i18n="footer2">© 版权归机器人公司所有</div>
+</footer>
+
+<script src="data.js?v=6"></script>
+<script src="survey-i18n.js"></script>
+<script src="site-i18n.js?v=15"></script>
+<script src="data-i18n.js?v=13"></script>
+<script src="connectors.js?v=16"></script>
+<script src="app.js?v=16"></script>
+
+<script>
+/* 3D 资源按需懒加载：首屏不加载，进入 3D 功能时才加载（约 2MB） */
+window.__3D_LOADING__ = null;
+window.__3D_LOADED__ = false;
+window.__3D_PROGRESS_CB__ = null;
+window.load3D = function(onProgress) {
+  if (onProgress) window.__3D_PROGRESS_CB__ = onProgress;
+  if (window.__3D_LOADED__) { if (onProgress) onProgress(7, 7); return Promise.resolve(true); }
+  if (window.__3D_LOADING__) return window.__3D_LOADING__;
+  window.__3D_LOADING__ = new Promise(function(resolve) {
+    var files = [
+      'three.min.js', 'GLTFLoader.js', 'OrbitControls.js',
+      'models3d/models-data.js', 'survey3d.js', 'card3d.js', 'viewer.js'
+    ];
+    var i = 0;
+    function tick(done) { if (window.__3D_PROGRESS_CB__) { try { window.__3D_PROGRESS_CB__(done, files.length); } catch(e){} } }
+    function next() {
+      if (i >= files.length) {
+        window.__3D_LOADED__ = true;
+        window.__3D_LOADING__ = null;
+        tick(files.length);
+        resolve(true);
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = files[i++];
+      s.onload = function(){ tick(i); next(); };
+      s.onerror = function(){ tick(i); next(); }; // 失败也继续，避免卡死
+      document.body.appendChild(s);
+    }
+    tick(0);
+    next();
+  });
+  return window.__3D_LOADING__;
+};
+</script>
+<script src="project-bridge.js?v=5"></script>
+</body>
+</html>

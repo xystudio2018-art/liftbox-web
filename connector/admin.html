@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台 · 梯控线束选型系统</title>
+<link rel="stylesheet" href="admin.css?v=3">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 40 40" width="34" height="34"><rect x="6" y="10" width="28" height="22" rx="4" fill="#1f6feb"/><rect x="11" y="15" width="6" height="6" rx="1" fill="#fff"/><rect x="23" y="15" width="6" height="6" rx="1" fill="#fff"/></svg>
+    </div>
+    <div><div class="brand-title">梯控线束选型系统 · 管理后台</div><div class="brand-sub">ADMIN CONSOLE</div></div>
+    <a href="/" target="_blank" class="view-front-link">查看前台 ↗</a>
+  </div>
+  <nav class="nav">
+    <a class="btn ghost small" href="/admin.html" title="访问记录、用户进度、管理员账号管理已迁移至梯控管理总后台">总后台 · 访问/进度/账号 →</a>
+    <span class="user-pill" id="userPill" hidden></span>
+    <button class="btn ghost small" id="refreshBtn" hidden>刷新数据</button>
+    <button class="btn ghost small" id="logoutBtn" hidden>退出登录</button>
+  </nav>
+</header>
+
+<!-- 未登录时显示的安全登录卡片 -->
+<div class="login-wrap" id="loginView" hidden>
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <h1>管理员登录</h1>
+    <p class="muted">请输入管理员账号与密码。新账号仅可由已登录的超级管理员在后台注册。</p>
+    <label class="field">
+      <span>用户名</span>
+      <input type="text" id="loginUser" required placeholder="例如 superadmin" autocomplete="username">
+    </label>
+    <label class="field">
+      <span>密码</span>
+      <input type="password" id="loginPass" required placeholder="请输入密码" autocomplete="current-password">
+    </label>
+    <div class="login-err" id="loginErr"></div>
+    <button type="submit" class="btn primary" id="loginSubmit" style="width:100%;margin-top:8px">登 录</button>
+    <p class="login-tip">连续输错 5 次将临时锁定 15 分钟 · 会话使用 HttpOnly Cookie 保护</p>
+  </form>
+</div>
+
+<div id="authChecking" class="auth-checking"><span class="spinner"></span><span>正在验证登录状态…</span></div>
+
+<main id="adminMain" hidden>
+  <div class="stats" id="stats"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="reports">选型报告 <span class="tab-badge" id="reportBadge">0</span></button>
+    <button class="tab" data-tab="harnesses">线束与线序配置</button>
+    <button class="tab" data-tab="connectors">连接器管理</button>
+    <button class="tab" data-tab="brands">电梯品牌配置</button>
+  </div>
+
+  <!-- 报告 tab -->
+  <section class="panel" id="panel-reports">
+    <div class="panel-head">
+      <h2>用户提交的选型报告</h2>
+      <div class="panel-tools">
+        <select id="statusFilter"><option value="all">全部状态</option><option value="new">未处理</option><option value="processed">已处理</option></select>
+        <button class="btn small" id="exportBtn">导出 CSV</button>
+      </div>
+    </div>
+    <div id="reportList" class="report-list"></div>
+  </section>
+
+  <!-- 线束与线序 tab -->
+  <section class="panel" id="panel-harnesses" hidden>
+    <div class="panel-head">
+      <div>
+        <h2>线束库与线序配置（P1 固定 · 白/黄=开关继电器 · 黑/红=灯检测）</h2>
+        <p class="muted">修改 P2/P3 针脚线色后，系统会自动重算 P1→P2/P3 映射及开关信号脚。保存后前台选型立即生效。P1 梯控板端固定：1/5=白(开关1)，2/6=黄(开关2)，3/7=黑(直通)，4/8=红(LED采样)。</p>
+      </div>
+      <div class="panel-tools">
+        <button class="btn small primary" id="addHarnessBtn">+ 新增线束</button>
+        <button class="btn small" id="saveHarnessesBtn">保存线束配置</button>
+      </div>
+    </div>
+    <p class="muted" id="saveHarnessHint"></p>
+    <div id="harnessEditor" class="harness-editor"></div>
+  </section>
+
+  <!-- 连接器管理 tab -->
+  <section class="panel" id="panel-connectors" hidden>
+    <div class="panel-head">
+      <div>
+        <h2>连接器管理</h2>
+        <p class="muted">新增或编辑连接器（含图片与 3D 模型）。保存后前台「选型向导」立即可见。PIN 数量 2–8；key 命名需唯一且为字母数字。</p>
+      </div>
+      <div class="panel-tools">
+        <button class="btn small primary" id="addConnectorBtn">+ 新增连接器</button>
+        <button class="btn small" id="saveConnectorsBtn">保存连接器配置</button>
+      </div>
+    </div>
+    <div id="connectorEditor" class="connector-editor"></div>
+    <p class="muted" id="connectorHint"></p>
+  </section>
+
+  <!-- 品牌 tab -->
+  <section class="panel" id="panel-brands" hidden>
+    <div class="panel-head">
+      <div>
+        <h2>电梯品牌 ↔ 转接线关系</h2>
+        <p class="muted">配置某品牌下常用的转接线束编号。用户在向导中选择品牌后，将优先展示这些线束对应的连接器型号。</p>
+      </div>
+      <div class="panel-tools">
+        <button class="btn small primary" id="addBrandBtn">+ 新增品牌</button>
+        <button class="btn small" id="saveBrandsBtn">保存配置</button>
+      </div>
+    </div>
+    <div id="brandEditor" class="brand-editor"></div>
+    <p class="muted" id="saveHint"></p>
+  </section>
+
+  <!-- 访问记录 / 用户进度 / 账号管理已迁移至「梯控管理总后台」/admin.html -->
+</main>
+
+<!-- 报告详情弹窗 -->
+<div class="modal" id="reportModal" hidden>
+  <div class="modal-box">
+    <button class="modal-close" id="reportClose">×</button>
+    <div id="reportDetail"></div>
+  </div>
+</div>
+
+<script src="data.js?v=6"></script>
+<script src="site-i18n.js?v=15"></script>
+<script src="data-i18n.js?v=13"></script>
+<script src="connectors.js?v=16"></script>
+<script src="admin.js?v=16"></script>
+</body>
+</html>

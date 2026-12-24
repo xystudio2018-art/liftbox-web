@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>梯控模块 · Web Bluetooth 工程部署台</title>
+<link rel="stylesheet" href="/theme-tokens.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme-ble.css">
+<script src="/theme.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">⌁</span>
+    <div>
+      <h1><span data-i18n="brandTitle">梯控模块</span> <small data-i18n="brandSubTitle">Web BLE 工程台</small></h1>
+      <p class="sub" data-i18n="brandTagline">逐层部署 · 读卡稳定性检测 · 重复标签诊断</p>
+    </div>
+  </div>
+  <div class="connbox">
+    <div class="conninfo">
+      <span id="connState" class="badge badge-off" data-i18n="connDisconnected">未连接</span>
+      <span id="devName" class="devname">—</span>
+      <span id="devMeta" class="devmeta"></span>
+    </div>
+    <div class="connbtns">
+      <button class="theme-toggle" type="button" data-theme-toggle>🌙 夜间</button>
+      <select id="langSelect" class="lang-select" aria-label="Language">
+        <option value="auto" data-i18n="langAuto">🌐 语言: 自动</option>
+        <option value="zh" data-i18n="langZh">简体中文</option>
+        <option value="en" data-i18n="langEn">English</option>
+      </select>
+      <button id="btnConnect" class="btn btn-primary" data-i18n="btnConnect">连接设备</button>
+      <button id="btnDisconnect" class="btn btn-ghost" disabled data-i18n="btnDisconnect">断开</button>
+      <button id="btnSettings" class="btn btn-ghost" title="自定义服务 UUID 与扫描选项" data-i18n="btnSettings">设置</button>
+    </div>
+  </div>
+</header>
+
+<div id="supportWarning" class="warning" hidden></div>
+<div id="bleLockBanner" class="warning" hidden style="font-weight:600"></div>
+
+<nav class="tabs" id="tabs" aria-label="功能导航">
+  <button class="tab active" data-tab="deploy" data-i18n="tabDeploy">🚀 楼层部署</button>
+  <button class="tab" data-tab="status" data-i18n="tabStatus">📊 状态与控制</button>
+  <button class="tab" data-tab="config" data-i18n="tabConfig">⚙️ 参数配置</button>
+  <button class="tab" data-tab="network" data-i18n="tabNetwork">🌐 网络与配网</button>
+  <button class="tab" data-tab="ota" data-i18n="tabOta">🔧 OTA 与调试</button>
+</nav>
+
+<section class="sync-bar" id="syncBar" aria-label="账号与项目同步">
+  <div class="sync-row">
+    <a class="btn btn-ghost btn-sm" href="/">← 总览</a>
+    <a class="btn btn-ghost btn-sm" href="/create-project.html">创建项目</a>
+    <a class="btn btn-ghost btn-sm" href="/survey.html">前置调研</a>
+    <a class="btn btn-ghost btn-sm" href="/connector/">线束选型</a>
+    <a class="btn btn-ghost btn-sm" href="/guide.html">部署指引</a>
+    <span id="syncOnlineBadge" class="sync-pill is-off">离线模式</span>
+    <span class="sync-acct">账号：<strong id="syncAcctLabel">未登录</strong></span>
+    <button id="btnSyncLogin" class="btn btn-sm" type="button">登录账号</button>
+    <button id="btnSyncLogout" class="btn btn-ghost btn-sm" type="button" hidden>退出</button>
+  </div>
+  <div class="sync-row sync-proj-row">
+    <select id="syncProjectSelect" class="sync-select" aria-label="选择现场项目" disabled>
+      <option value="">— 暂无项目 —</option>
+    </select>
+    <span id="syncProjStatus" class="sync-status-chip" hidden></span>
+    <span id="syncProjDevice" class="sync-dev-chip mono" hidden></span>
+    <button id="btnSyncNewProj" class="btn btn-sm" type="button" disabled>+ 新建项目</button>
+    <button id="btnSyncBindNow" class="btn btn-sm" type="button" disabled>绑定设备</button>
+    <button id="btnSyncPush" class="btn btn-sm" type="button" disabled>同步进度</button>
+    <button id="btnSyncComplete" class="btn btn-ok btn-sm" type="button" disabled>确认完成</button>
+  </div>
+  <div id="syncMsg" class="sync-msg"></div>
+</section>
+
+<div id="syncNoProjectBanner" class="sync-banner" hidden>
+  <span>当前账号下暂无项目数据。建议先完成前期现场调研与线束选型，或直接新建项目以绑定设备并记录部署进度。</span>
+  <div class="row">
+    <a id="syncSurveyLink" class="btn btn-primary btn-sm" href="../web-connector/index.html#survey" target="_blank" rel="noopener noreferrer">前往勘测调研 →</a>
+    <button id="btnSyncBannerCreate" class="btn btn-sm" type="button">+ 直接新建项目</button>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <!-- ============ 1. 楼层部署（首页） ============ -->
+  <section class="panel active" id="panel-deploy">
+    <div class="card hero-card">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="deployTitle">电梯楼层 RFID 部署</h2>
+          <p class="hint mb0" id="deploySyncHint" data-i18n="deployHintDefault">连接设备后点击「同步配置与楼层」，即可设置最高楼层并跟随电梯逐层读卡录入。</p>
+        </div>
+        <div class="row">
+          <button id="btnDeploySync" class="btn btn-primary" data-i18n="btnDeploySync">🔄 同步配置与楼层</button>
+          <button id="btnDupDiag" class="btn btn-warn" data-i18n="btnDupDiag">🔍 重复标签诊断</button>
+          <button id="btnClearAllTags" class="btn btn-danger" data-i18n="btnClearAllTags">🗑 一键清空全部槽位</button>
+        </div>
+      </div>
+
+      <div class="deploy-toolbar">
+        <div class="ftop-box">
+          <label for="deployFloorTop" data-i18n="lblFloorTop">最高楼层 (2–93)</label>
+          <div class="ftop-input-group">
+            <input id="deployFloorTop" type="number" min="2" max="93" value="16">
+            <button id="btnApplyFloorTop" class="btn btn-primary btn-sm" data-i18n="btnApplyFloorTop">应用设置</button>
+          </div>
+        </div>
+
+        <div class="deploy-stats">
+          <div class="stat-pill">
+            <span class="stat-label" data-i18n="statConfigured">已配楼层</span>
+            <strong id="statConfigured">0 / 16</strong>
+            <div class="mini-progress"><div id="deployProgressBar" class="mini-bar"></div></div>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label" data-i18n="statTotalTags">已录标签</span>
+            <strong id="statTotalTags">0 个</strong>
+          </div>
+          <button id="statDupPill" class="stat-pill stat-btn" type="button">
+            <span class="stat-label" data-i18n="statDupDiag">重复诊断</span>
+            <strong id="statDupCount" class="ok-text" data-i18n="statDupPending">待同步</strong>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 全局重复诊断结果卡片 -->
+    <div class="card diag-card" id="dupReportCard" hidden>
+      <div class="card-head">
+        <h2 id="dupReportTitle" data-i18n="dupReportTitle">重复标签诊断报告</h2>
+        <button id="btnCloseDupReport" class="btn btn-ghost btn-sm" data-i18n="btnCollapse">收起</button>
+      </div>
+      <div id="dupReportBody"></div>
+    </div>
+
+    <!-- 筛选与楼层矩阵 -->
+    <div class="card">
+      <div class="card-head">
+        <div class="row">
+          <h2 data-i18n="floorOverviewTitle">楼层标签总览</h2>
+          <div class="filter-pills" id="deployFilterBar">
+            <button class="pill active" data-filter="all" type="button" data-i18n="filterAll">全部</button>
+            <button class="pill" data-filter="empty" type="button" data-i18n="filterEmpty">未录标签</button>
+            <button class="pill" data-filter="done" type="button" data-i18n="filterDone">已录标签</button>
+            <button class="pill" data-filter="dup" type="button" data-i18n="filterDup">仅看重复</button>
+          </div>
+        </div>
+        <button id="btnSortOrder" class="btn btn-ghost btn-sm" type="button" data-i18n="sortAsc">排序：1F → 顶层</button>
+      </div>
+      <div id="deployFloorList" class="floor-grid"></div>
+    </div>
+  </section>
+
+  <!-- ============ 2. 状态与控制 ============ -->
+  <section class="panel" id="panel-status">
+    <div class="card">
+      <div class="card-head">
+        <h2 data-i18n="statusHeroTitle">实时状态监控</h2>
+        <div class="row">
+          <label class="switch-inline"><input id="chkAutoStatus" type="checkbox" checked> <span data-i18n="chkAutoStatus">自动轮询 (1s)</span></label>
+          <button id="btnGetStatus" class="btn btn-primary" data-i18n="btnGetStatus">读取状态 (0x03)</button>
+        </div>
+      </div>
+      <div class="status-hero">
+        <div class="status-floor-box">
+          <span class="label" data-i18n="lblCurrFloor">当前所在楼层</span>
+          <div class="big-floor" id="stFloor">—</div>
+          <div class="floor-sub" id="stFloorName">—</div>
+        </div>
+        <div class="grid status-grid">
+          <div class="field"><label data-i18n="lblCurrRfid">当前缓存 RFID</label><div class="value mono" id="stRfid">—</div></div>
+          <div class="field"><label data-i18n="lblDoors">前门 / 后门</label><div class="value" id="stDoor">—</div></div>
+          <div class="field"><label data-i18n="lblLed">LED 内选状态</label><div class="value mono" id="stLed">—</div><div id="stLedGrid" class="led-bits"></div></div>
+          <div class="field"><label data-i18n="lblPressTemp">气压 / 温度</label><div class="value mono"><span id="stPress">—</span> · <span id="stTemp">—</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <h2 data-i18n="ctrlTitle">常用电梯控制</h2>
+          <label class="rqid-corner" title="Request ID">
+            <span data-i18n="lblRqid">请求 ID</span>
+            <input id="callRqid" type="number" value="1" readonly>
+          </label>
+        </div>
+        <div class="field"><label data-i18n="lblTargetFloor">目标楼层</label><input id="callFloor" type="number" min="1" max="93" value="1"></div>
+        <div class="row mt12">
+          <button id="btnCall" class="btn btn-primary" data-i18n="btnCall">🛗 呼梯 (0x0B)</button>
+          <button id="btnOpenDoor" class="btn btn-ok" data-i18n="btnOpenDoor">🚪 一键开门</button>
+          <button id="btnCloseDoor" class="btn btn-warn" data-i18n="btnCloseDoor">🚪 一键关门</button>
+          <button id="btnReboot" class="btn btn-danger" data-i18n="btnReboot">↻ 重启设备 (0x06)</button>
+        </div>
+        <div id="ctrlStatus" class="hint mt12"></div>
+      </div>
+
+      <div class="card" id="callTestCard">
+        <div class="card-head">
+          <div>
+            <h2 data-i18n="ctTitle">接线后逐层呼梯检测</h2>
+            <p class="hint mb0" id="ctHint" data-i18n="ctHint">按设备最高层逐层呼梯并确认是否呼上，点击任意层可单独重测。</p>
+          </div>
+          <div class="row">
+            <button id="btnSyncCallTop" class="btn btn-sm" type="button" data-i18n="btnSyncCallTop">↻ 同步最高层</button>
+            <button id="btnStartCallTest" class="btn btn-primary btn-sm" type="button" data-i18n="btnStartCallTest">▶ 开始逐层检测</button>
+            <button id="btnReleaseAllFloors" class="btn btn-warn btn-sm" type="button" data-i18n="btnReleaseAllFloors">🔓 释放所有层控制</button>
+          </div>
+        </div>
+        <div class="ct-meta-row">
+          <span class="ct-top-pill"><span data-i18n="ctTopLabel">当前最高层：</span><strong id="ctTopVal" class="mono">16</strong></span>
+          <span id="ctSummary" class="muted">已测 0 / 16</span>
+        </div>
+        <div class="ct-legend">
+          <span class="ct-leg pending"><i class="ct-dot"></i><span data-i18n="ctLegPending">未测</span></span>
+          <span class="ct-leg ok"><i class="ct-dot"></i><span data-i18n="ctLegOk">已呼上</span></span>
+          <span class="ct-leg fail"><i class="ct-dot"></i><span data-i18n="ctLegFail">未呼上</span></span>
+          <span class="ct-leg skip"><i class="ct-dot"></i><span data-i18n="ctLegSkip">跳过</span></span>
+        </div>
+        <div id="ctGrid" class="ct-grid"></div>
+        <div class="row mt12">
+          <button id="btnRetestFailed" class="btn btn-warn btn-sm" type="button" hidden data-i18n="btnRetestFailed">🔁 仅重测未呼上</button>
+          <button id="btnResetCallTest" class="btn btn-ghost btn-sm" type="button" data-i18n="btnResetCallTest">清空记录</button>
+          <span id="ctStatusMsg" class="hint mb0"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. 参数配置 ============ -->
+  <section class="panel" id="panel-config">
+    <div class="card">
+      <div class="card-head">
+        <h2 data-i18n="cfgTitle">设备参数配置</h2>
+        <div class="row">
+          <button id="btnGetConfig" class="btn btn-primary" data-i18n="btnGetConfig">读取配置 (0x01)</button>
+          <button id="btnSetConfig" class="btn btn-warn" data-i18n="btnSetConfig">写入配置 (0x02)</button>
+          <button id="btnAdvUnlock" class="btn btn-ghost" data-i18n="btnAdvUnlock">🔒 解锁高级字段</button>
+          <button id="btnAdvLock" class="btn btn-ghost" hidden data-i18n="btnAdvLock">🔓 锁定高级字段</button>
+        </div>
+      </div>
+      <p class="hint" id="cfgStatus" data-i18n="cfgHintDefault">先点“读取配置”，修改后再点“写入配置”。MQTT 相关字段默认隐藏，需高级密码解锁；WiFi 密码可用小眼睛切换显示。</p>
+
+      <div class="cfg-group">
+        <h3 data-i18n="cfgGroupNet">基础与网络</h3>
+        <div class="grid">
+          <div class="field"><label>net_if (WIFI / RNDIS)</label><input id="cfg_net_if" placeholder="WIFI / RNDIS"></div>
+          <div class="field"><label>debug_en</label><input id="cfg_debug_en" type="number" min="0" max="255"></div>
+          <div class="field"><label>WiFi SSID</label><input id="cfg_wifi_ssid"></div>
+          <div class="field"><label>WiFi Password</label><div class="passrow"><input id="cfg_wifi_pass" type="password"><button class="eye" type="button" data-target="cfg_wifi_pass">👁</button></div></div>
+          <div class="field"><label>DNS1</label><input id="cfg_dns1"></div>
+          <div class="field"><label>DNS2</label><input id="cfg_dns2"></div>
+        </div>
+      </div>
+
+      <div class="cfg-group">
+        <h3 data-i18n="cfgGroupMqtt">MQTT 与 APN 敏感配置 🔒</h3>
+        <div class="grid">
+          <div class="field adv-field"><label>MQTT Server 🔒</label><input id="cfg_mqtt_server"></div>
+          <div class="field"><label>MQTT Port</label><input id="cfg_mqtt_port" type="number" min="0" max="65535"></div>
+          <div class="field adv-field"><label>Client ID / UUID 🔒</label><input id="cfg_mqtt_clientid"></div>
+          <div class="field adv-field"><label>MQTT User 🔒</label><input id="cfg_mqtt_user"></div>
+          <div class="field adv-field"><label>MQTT Password 🔒</label><div class="passrow"><input id="cfg_mqtt_pass" type="password"><button class="eye" type="button" data-target="cfg_mqtt_pass">👁</button></div></div>
+          <div class="field adv-field"><label>APN (name:PDP) 🔒</label><input id="cfg_apn"></div>
+        </div>
+      </div>
+
+      <div class="cfg-group">
+        <h3 data-i18n="cfgGroupLift">梯控与按键参数</h3>
+        <div class="grid">
+          <div class="field"><label>floor_top</label><input id="cfg_floor_top" type="number" min="2" max="93"></div>
+          <div class="field"><label>call_timeout</label><input id="cfg_call_timeout" type="number" min="0" max="255"></div>
+          <div class="field"><label>normal_time</label><input id="cfg_normal_time" type="number" min="0" max="255"></div>
+          <div class="field"><label>keep_time</label><input id="cfg_keep_time" type="number" min="0" max="255"></div>
+          <div class="field"><label>keytype_floor</label><input id="cfg_keytype_floor" type="number" min="0" max="255"></div>
+          <div class="field"><label>keytype_open</label><input id="cfg_keytype_open" type="number" min="0" max="255"></div>
+          <div class="field"><label>led_inverse</label><input id="cfg_led_inverse" type="number" min="0" max="255"></div>
+          <div class="field"><label>door_inverse</label><input id="cfg_door_inverse" type="number" min="0" max="255"></div>
+          <div class="field"><label>door_f_valid</label><input id="cfg_door_f_valid" type="number" min="0" max="255"></div>
+          <div class="field"><label>door_b_valid</label><input id="cfg_door_b_valid" type="number" min="0" max="255"></div>
+        </div>
+      </div>
+
+      <div class="cfg-group">
+        <h3 data-i18n="cfgGroupLora">LoRa 与外设</h3>
+        <div class="grid">
+          <div class="field"><label>lora_type</label><input id="cfg_lora_type"></div>
+          <div class="field"><label>lora_channel</label><input id="cfg_lora_channel" type="number" min="0" max="65535"></div>
+          <div class="field"><label>relay_addr</label><input id="cfg_relay_addr" type="number" min="0" max="65535"></div>
+          <div class="field"><label>relay_ch</label><input id="cfg_relay_ch" type="number" min="0" max="65535"></div>
+          <div class="field"><label>relay_enable</label><input id="cfg_relay_enable" type="number" min="0" max="255"></div>
+          <div class="field"><label>buzzer_enable</label><input id="cfg_buzzer_enable" type="number" min="0" max="255"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. 网络与配网 ============ -->
+  <section class="panel" id="panel-network">
+    <div class="card hero-card">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="netTitle">实时网络状态与信号诊断</h2>
+          <p class="hint mb0" data-i18n="netHint">进入本页自动查询并持续轮询，无需手动反复点击</p>
+        </div>
+        <div class="row">
+          <span id="netPollState" class="poll-pill muted" data-i18n="netStandby">待机</span>
+          <label class="switch-inline"><input id="chkAutoNet" type="checkbox" checked> <span data-i18n="chkAutoNet">自动轮询 (4s)</span></label>
+          <button id="btnNetInfo" class="btn btn-primary btn-sm" data-i18n="btnNetRefresh">🔄 立即刷新</button>
+        </div>
+      </div>
+
+      <div class="net-hero">
+        <div class="net-overview-box">
+          <div class="net-badges">
+            <span id="netModeBadge" class="net-mode-badge" data-i18n="netUndetected">未检测</span>
+            <span id="netOnlineBadge" class="net-online-badge off"><i class="dot-pulse"></i><span data-i18n="netWaitQuery">等待查询</span></span>
+          </div>
+          <div class="net-ip-wrap">
+            <span class="label" data-i18n="netIpLabel">设备 IP 地址</span>
+            <div id="netIp" class="net-ip mono">—</div>
+          </div>
+          <div class="net-sub-row">
+            <span><span data-i18n="netFwLabel">固件：</span><strong id="netFwVer" class="mono">—</strong></span>
+            <span><span data-i18n="netUpdLabel">更新：</span><strong id="netUpdatedAt" class="mono">—</strong></span>
+          </div>
+          <div class="net-mode-switch">
+            <span class="muted" data-i18n="netSwitchChannel">切换通道：</span>
+            <button id="btnModeRndis" class="btn btn-xs" type="button" data-i18n="netMode4gBtn">📡 4G (RNDIS)</button>
+            <button id="btnModeWifi" class="btn btn-xs" type="button" data-i18n="netModeWifiBtn">📶 WiFi 模式</button>
+          </div>
+        </div>
+
+        <div class="sig-widget" id="sigWidget" data-level="0">
+          <div class="sig-top">
+            <div class="sig-bars" id="sigBars" aria-label="Signal Strength">
+              <span class="sbar b1"></span>
+              <span class="sbar b2"></span>
+              <span class="sbar b3"></span>
+              <span class="sbar b4"></span>
+              <span class="sbar b5"></span>
+            </div>
+            <div class="sig-main">
+              <div class="sig-quality" id="sigQuality" data-i18n="sigWaitRead">等待读取信号</div>
+              <div class="sig-dbm mono" id="sigDbm">— dBm</div>
+            </div>
+          </div>
+          <div class="sig-meters" id="sigSubMeters">
+            <div class="sig-meter">
+              <div class="sig-meter-head"><span data-i18n="sigRsrqLabel">RSRQ 质量</span><strong id="sigRsrq" class="mono">—</strong></div>
+              <div class="mini-progress"><div id="sigRsrqBar" class="mini-bar"></div></div>
+            </div>
+            <div class="sig-meter">
+              <div class="sig-meter-head"><span data-i18n="sigSnrLabel">SNR 信噪比</span><strong id="sigSnr" class="mono">—</strong></div>
+              <div class="mini-progress"><div id="sigSnrBar" class="mini-bar"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="net-ids-grid">
+        <div class="net-id-item">
+          <span class="label" data-i18n="lblImei">模组 IMEI</span>
+          <div class="net-id-val"><span id="netImei" class="mono">—</span><button class="copy-btn" type="button" data-copy="netImei" data-i18n="btnCopy">复制</button></div>
+        </div>
+        <div class="net-id-item">
+          <span class="label" data-i18n="lblIccid">SIM 卡 ICCID</span>
+          <div class="net-id-val"><span id="netIccid" class="mono">—</span><button class="copy-btn" type="button" data-copy="netIccid" data-i18n="btnCopy">复制</button></div>
+        </div>
+        <div class="net-id-item">
+          <span class="label" data-i18n="lblImsi">SIM 卡 IMSI</span>
+          <div class="net-id-val"><span id="netImsi" class="mono">—</span><button class="copy-btn" type="button" data-copy="netImsi" data-i18n="btnCopy">复制</button></div>
+        </div>
+      </div>
+
+      <details class="net-raw-details">
+        <summary data-i18n="netRawSummary">查看原始网络报文 JSON</summary>
+        <pre id="netOut" class="out mt12">—</pre>
+      </details>
+    </div>
+
+    <div class="two-col single" id="netProvisionGrid">
+      <div class="card">
+        <div class="card-head">
+          <h2 data-i18n="wifiCardTitle">WiFi 扫描与一键配网</h2>
+          <button id="btnScanWifi" class="btn btn-primary btn-sm" data-i18n="btnScanWifi">📡 扫描周边热点</button>
+        </div>
+        <div class="net-mode-note" id="netModeNote">
+          <span data-i18n="netRunningModeLabel">设备当前联网通道：</span>
+          <strong id="netRunningMode" class="mono">—</strong>
+          <span id="netRunningHint" class="muted" data-i18n="netRunningHintIdle">（进入本页自动查询，切换通道后需重启生效）</span>
+        </div>
+        <p class="hint mb0 mt12" id="wifiScanStatus" data-i18n="wifiScanIdle">点击扫描附近 WiFi，点击列表项即可自动填入下方配网表单。</p>
+        <ul id="wifiList" class="wifi mt12"><li class="muted" data-i18n="wifiNotScanned">尚未扫描</li></ul>
+        <div class="divider"></div>
+        <div class="grid form2">
+          <div class="field"><label for="netWifiSsid" data-i18n="lblTargetSsid">目标 WiFi 名称 (SSID)</label><input id="netWifiSsid" data-i18n-placeholder="phTargetSsid" placeholder="点击上方热点或手动输入"></div>
+          <div class="field"><label for="netWifiPass" data-i18n="lblWifiPass">WiFi 密码</label><div class="passrow"><input id="netWifiPass" type="password" data-i18n-placeholder="phWifiPass" placeholder="无密码可留空"><button class="eye" type="button" data-target="netWifiPass">👁</button></div></div>
+        </div>
+        <div class="row mt12">
+          <button id="btnQuickWifiSave" class="btn btn-ok" type="button" data-i18n="btnQuickWifiSave">📶 保存并切为 WIFI 联网</button>
+          <button id="btnNetReboot" class="btn btn-danger" type="button" data-i18n="btnNetReboot">🔁 重启设备生效</button>
+        </div>
+        <p id="netProvisionMsg" class="hint mt8 mb0"></p>
+      </div>
+
+      <div class="card" id="netCardApn" hidden>
+        <div class="card-head"><h2 data-i18n="apnCardTitle">4G APN 接入点配置 (0x0E)</h2></div>
+        <p class="hint" data-i18n="apnHint">若现场使用物联网卡或专网卡，可直接选择常用运营商预设或手动填入 名称:PDP。</p>
+        <div class="apn-presets" id="apnPresets">
+          <button type="button" class="pill" data-apn="cmiot:IP">cmiot:IP</button>
+          <button type="button" class="pill" data-apn="cmnet:IP">cmnet:IP</button>
+          <button type="button" class="pill" data-apn="3gnet:IP">3gnet:IP</button>
+          <button type="button" class="pill" data-apn="ctnet:IP">ctnet:IP</button>
+        </div>
+        <div class="field mt12"><label for="apnInput" data-i18n="apnLabel">APN，格式 名称:PDP，如 cmiot:IP</label><input id="apnInput" placeholder="cmiot:IP"></div>
+        <div class="row mt12">
+          <button id="btnSetApn" class="btn btn-warn" type="button" data-i18n="btnSetApn">写入 APN (0x0E)</button>
+          <span id="apnMsg" class="hint mb0"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 5. OTA 与底层调试 ============ -->
+  <section class="panel" id="panel-ota">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head"><h2 data-i18n="otaTitle">固件 OTA（BLE 分片）</h2></div>
+        <p class="hint" data-i18n="otaHint">流程：OTA_START → 等待擦除 OTA_READY (~16s) → 逐片发送并等 ACK → OTA_FINISH 重启。</p>
+        <div class="field"><label data-i18n="otaFileLabel">选择固件 .bin</label><input id="otaFile" type="file" accept=".bin,application/octet-stream"></div>
+        <p id="otaFileInfo" class="hint" data-i18n="otaNoFile">未选择文件</p>
+        <div class="row">
+          <button id="btnOtaStart" class="btn btn-primary" disabled data-i18n="btnOtaStart">开始 OTA</button>
+          <button id="btnOtaAbort" class="btn btn-danger" disabled data-i18n="btnOtaAbort">中止</button>
+        </div>
+        <div class="progress"><div id="otaBar" class="bar"></div></div>
+        <p id="otaMsg" class="hint" data-i18n="otaReady">就绪</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2 data-i18n="rawTitle">原始 HEX 命令调试</h2></div>
+        <div class="grid form2">
+          <div class="field"><label data-i18n="rawCmdLabel">命令码（HEX，如 03）</label><input id="rawCmd" value="03"></div>
+          <div class="field"><label data-i18n="rawPayloadLabel">载荷 HEX（可空）</label><input id="rawPayload" placeholder="0102"></div>
+        </div>
+        <div class="mt12"><button id="btnRawSend" class="btn btn-primary" data-i18n="btnRawSend">发送并等待通知</button></div>
+        <pre id="rawOut" class="out mt12">—</pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 data-i18n="devInfoTitle">设备能力与固件信息</h2>
+        <div class="row">
+          <button id="btnDeviceInfo" class="btn btn-sm" data-i18n="btnDeviceInfo">查询能力 (0x13)</button>
+          <button id="btnOtaInfo" class="btn btn-sm" data-i18n="btnOtaInfo">模组信息 (0x09)</button>
+        </div>
+      </div>
+      <pre id="deviceInfoOut" class="out out-tall">—</pre>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ 底部可折叠通信日志（默认隐藏） ============ -->
+<section class="logwrap collapsed" id="logWrap" hidden>
+  <div class="loghead" id="logHeader">
+    <div class="row">
+      <h2><span data-i18n="logTitle">通信日志</span> <span id="logCount" class="badge badge-off">0</span></h2>
+      <span id="logPreview" class="log-preview muted" data-i18n="logWaiting">等待操作…</span>
+    </div>
+    <div class="row">
+      <button id="btnToggleLog" class="btn btn-ghost btn-sm" type="button" data-i18n="btnExpand">展开</button>
+      <button id="btnClearLog" class="btn btn-ghost btn-sm" type="button" data-i18n="btnClear">清空</button>
+    </div>
+  </div>
+  <div id="log" class="log"></div>
+</section>
+
+<!-- ============ 楼层读卡稳定性测试 & 录入弹窗（带动画） ============ -->
+<div id="deployModal" class="modal" hidden>
+  <div class="modal-card modal-deploy modal-animate">
+    <div class="modal-head">
+      <div>
+        <h2 id="dmTitle">第 1 层 · 读卡录入</h2>
+        <p class="hint mb0" id="dmSubtitle">将目标楼层 RFID 标签贴近读卡器，连续读卡 10 次检测稳定性</p>
+      </div>
+      <button id="btnDmClose" class="btn btn-ghost btn-sm" type="button">✕</button>
+    </div>
+
+    <div class="dm-body">
+    <!-- 楼层名称 & 槽位选择 -->
+    <div class="dm-meta-bar">
+      <div class="dm-name-row">
+        <label for="dmFloorName" data-i18n="dmFloorName">楼层名称</label>
+        <input id="dmFloorName" placeholder="1F">
+        <button id="btnDmSaveName" class="btn btn-sm" type="button" data-i18n="btnSaveName">保存名称</button>
+      </div>
+
+      <div class="dm-policy-box">
+        <div class="dm-policy-row">
+          <span class="dm-label" data-i18n="dmPresetLabel">本层预设标签数：</span>
+          <div id="dmExpectedPills" class="count-pills">
+            <button type="button" class="cpill active" data-n="1">1</button>
+            <button type="button" class="cpill" data-n="2">2</button>
+            <button type="button" class="cpill" data-n="3">3</button>
+            <button type="button" class="cpill" data-n="4">4</button>
+          </div>
+        </div>
+        <div id="dmSingleOpts" class="dm-policy-sub">
+          <label class="muted"><span data-i18n="dmSingleThreshold">单卡稳定阈值：</span>
+            <select id="dmThreshold">
+              <option value="9" selected>&gt; 8 (≥ 9/10)</option>
+              <option value="8">≥ 8 (8/10)</option>
+            </select>
+          </label>
+          <span class="muted" data-i18n="dmSampleDuration1">采样 10 次（约 2.2s）</span>
+        </div>
+        <div id="dmMultiOpts" class="dm-policy-sub" hidden>
+          <label class="muted"><span data-i18n="dmMinStableLabel">最少稳定标签数：</span>
+            <select id="dmMinStable"></select>
+          </label>
+          <label class="muted"><span data-i18n="dmPerTagLabel">单卡最少命中：</span>
+            <select id="dmPerTagHits"></select>
+          </label>
+          <label class="checkline mb0"><input id="dmStrictCount" type="checkbox" checked> <span data-i18n="dmStrictCountLabel">禁止漏读（实读须满 N 个）</span></label>
+        </div>
+      </div>
+
+      <div class="dm-slots-wrap">
+        <div class="dm-slots-head">
+          <span id="dmSlotsTitle">已有槽位（每层最多 4 槽）：</span>
+          <button id="btnDmDelSlot" class="btn btn-danger btn-xs" type="button" disabled data-i18n="btnDelSlot">删除选中槽</button>
+        </div>
+        <div id="dmSlotPills" class="slot-selector"></div>
+      </div>
+    </div>
+
+    <!-- 动画读卡舞台 -->
+    <div class="dm-stage" id="dmStage" data-state="idle">
+      <div class="radar-wrap">
+        <div class="radar-ring r1"></div>
+        <div class="radar-ring r2"></div>
+        <div class="radar-ring r3"></div>
+        <div class="radar-core" id="dmOrb">📡</div>
+      </div>
+      <div class="dm-stage-info">
+        <div class="dm-stage-title" id="dmStageTitle">准备就绪</div>
+        <div class="dm-stage-sub" id="dmStageSub">点击下方按钮开始测稳读卡</div>
+      </div>
+    </div>
+
+    <div id="dmDupBanner" class="dup-banner" hidden></div>
+
+    <!-- 自适应采样指示灯 -->
+    <div class="sample-panel">
+      <div class="sample-head">
+        <span id="dmSampleLabel">10 次采样监控</span>
+        <span id="dmStabilityText" class="mono muted">0 / 10</span>
+      </div>
+      <div id="dmSamples" class="sample-dots"></div>
+      <div class="sample-opts">
+        <span id="dmPolicySummary" class="muted"></span>
+        <label class="checkline mb0"><input id="dmAutoSave" type="checkbox"> <span data-i18n="dmAutoSave">稳定且无冲突时自动保存</span></label>
+      </div>
+    </div>
+
+    <!-- 多标签逐卡智能诊断分布 -->
+    <div id="dmBreakdown" class="dm-breakdown" hidden></div>
+
+    <!-- 候选标签与重复冲突诊断 -->
+    <div class="dm-tag-box">
+      <div class="field">
+        <label for="dmCandidateRfid" id="dmCandidateLabel">识别到的标签 EPC (HEX)</label>
+        <input id="dmCandidateRfid" class="mono" placeholder="HEX...">
+      </div>
+    </div>
+    </div>
+
+    <div class="modal-foot">
+      <div class="row">
+        <button id="btnDmPrev" class="btn btn-ghost" type="button" data-i18n="btnPrevFloor">← 上一层</button>
+        <button id="btnDmNext" class="btn btn-ghost" type="button" data-i18n="btnNextFloor">下一层 →</button>
+      </div>
+      <div class="row">
+        <button id="btnDmScan" class="btn btn-primary" type="button">📡 开始 10 次测稳读卡</button>
+        <button id="btnDmSave" class="btn btn-ok" type="button" disabled data-i18n="btnSaveFloorTags">💾 保存标签到本层</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 逐层呼梯调试弹窗 ============ -->
+<div id="callTestModal" class="modal" hidden>
+  <div class="modal-card modal-animate">
+    <div class="modal-head">
+      <div>
+        <h2 id="ctModalTitle" data-i18n="ctTitle">接线后逐层呼梯检测</h2>
+        <p class="hint mb0" id="ctModalProgress">第 1 / 16 层</p>
+      </div>
+      <button id="btnCtClose" class="btn btn-ghost btn-sm" type="button">✕</button>
+    </div>
+    <div class="progress mt0"><div id="ctModalBar" class="bar"></div></div>
+
+    <div id="ctStepBox">
+      <div class="ct-hero-box">
+        <div class="ct-floor-badge" id="ctModalFloor">1F</div>
+        <div class="ct-floor-meta">
+          <div class="ct-floor-name" id="ctModalFloorName">—</div>
+          <div class="ct-call-state" id="ctCallState">准备呼叫…</div>
+        </div>
+      </div>
+
+      <div class="ct-live-strip">
+        <span><span class="muted">当前层：</span><strong id="ctLiveFloor" class="mono">—</strong></span>
+        <span><span class="muted">门：</span><strong id="ctLiveDoor">—</strong></span>
+        <span><span class="muted">LED：</span><strong id="ctLiveLed" class="mono">—</strong></span>
+      </div>
+
+      <div class="ct-confirm-row">
+        <button id="btnCtPass" class="btn btn-ok" type="button" data-i18n="btnCtPass">✅ 已呼上（下一层）</button>
+        <button id="btnCtFail" class="btn btn-danger" type="button" data-i18n="btnCtFail">❌ 未呼上（下一层）</button>
+      </div>
+
+      <div class="modal-foot">
+        <div class="row">
+          <button id="btnCtRetry" class="btn btn-sm" type="button" data-i18n="btnCtRetry">🔁 重呼本层</button>
+          <button id="btnCtSkip" class="btn btn-ghost btn-sm" type="button" data-i18n="btnCtSkip">⏭ 跳过</button>
+        </div>
+        <button id="btnCtStop" class="btn btn-ghost btn-sm" type="button" data-i18n="btnCtStop">⏹ 结束检测</button>
+      </div>
+    </div>
+
+    <div id="ctDoneBox" hidden>
+      <div class="ct-done-summary" id="ctDoneSummary"></div>
+      <div class="row mt12">
+        <button id="btnCtDoneRetest" class="btn btn-warn" type="button" hidden data-i18n="btnCtDoneRetest">🔁 仅重测未呼上楼层</button>
+        <button id="btnCtDoneRelease" class="btn btn-warn" type="button" data-i18n="btnReleaseAllFloors">🔓 释放所有层控制</button>
+        <button id="btnCtDoneClose" class="btn btn-primary" type="button" data-i18n="btnCtDoneClose">完成并关闭</button>
+      </div>
+      <p id="ctDoneMsg" class="hint mt8 mb0"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 设备/浏览器兼容性提示弹窗 ============ -->
+<div id="compatModal" class="modal" hidden>
+  <div class="modal-card modal-animate">
+    <h2 id="compatTitle" data-i18n="compatTitleDefault">浏览器不支持蓝牙连接</h2>
+    <p class="hint" id="compatBody"></p>
+    <p class="compat-tip" id="compatTip"></p>
+    <div class="row">
+      <button id="btnCompatOpenBluefy" class="btn btn-primary" type="button" hidden data-i18n="btnOpenBluefy">🚀 用 Bluefy 打开此页</button>
+      <a id="btnCompatBluefy" class="btn btn-ok" href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055" target="_blank" rel="noopener noreferrer" hidden data-i18n="btnDownloadBluefy">⬇️ 下载 Bluefy (App Store)</a>
+      <button id="btnCompatCopy" class="btn" type="button" data-i18n="btnCopyUrl">📋 复制本页网址</button>
+      <button id="btnCompatClose" class="btn btn-ghost" type="button" data-i18n="btnGotIt">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 服务 UUID 设置弹窗 ============ -->
+<div id="settingsModal" class="modal" hidden>
+  <div class="modal-card modal-animate">
+    <h2 data-i18n="settingsTitle">服务 UUID 设置</h2>
+    <p class="hint" data-i18n="settingsHint">正常情况下会自动识别。若连接后找不到服务，请用 nRF Connect 读取完整 128-bit UUID 并填在这里（多个用英文逗号分隔）。</p>
+    <input id="svcUuidInput" placeholder="00000000-0000-0000-0000-000000180000">
+    <label class="checkline"><input id="chkAllDevices" type="checkbox"> <span data-i18n="chkAllDevices">列出所有蓝牙设备（名称过滤失败时勾选，下次点击连接生效）</span></label>
+    <div class="row">
+      <button id="btnSaveSettings" class="btn btn-primary" data-i18n="btnSave">保存</button>
+      <button id="btnCloseSettings" class="btn btn-ghost" data-i18n="btnCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 高级字段解锁弹窗 ============ -->
+<div id="advModal" class="modal" hidden>
+  <div class="modal-card modal-animate">
+    <h2 id="advTitle" data-i18n="advTitleVerify">高级设置验证</h2>
+    <p class="hint" id="advHint"></p>
+    <input id="advPwd" type="password" data-i18n-placeholder="advPwdPh" placeholder="高级密码">
+    <input id="advPwd2" type="password" data-i18n-placeholder="advPwd2Ph" placeholder="确认密码（仅首次设置时填写）" hidden>
+    <p id="advErr" class="hint err"></p>
+    <div class="row">
+      <button id="btnAdvConfirm" class="btn btn-primary" data-i18n="btnConfirm">确认</button>
+      <button id="btnAdvCancel" class="btn btn-ghost" data-i18n="btnCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 账号登录弹窗（复用 web-connector 邮箱/手机登录） ============ -->
+<div id="acctModal" class="modal" hidden>
+  <div class="modal-card modal-animate">
+    <h2>登录 / 同步项目账号</h2>
+    <p class="hint">与线束选型系统共享同一邮箱/手机号账号体系及登录凭证（Cookie <code>qy_user_token</code>）。</p>
+    <form id="acctForm">
+      <div class="field"><label for="acctInput">邮箱或手机号</label><input id="acctInput" placeholder="例如 name@company.com 或 13800138000" required></div>
+      <details class="net-raw-details">
+        <summary>后端 API 地址（同域统一部署时留空）</summary>
+        <div class="field mt8"><input id="acctApiBase" placeholder="留空表示同源，如 http://127.0.0.1:8899"></div>
+      </details>
+      <p id="acctErr" class="hint err"></p>
+      <div class="row mt12">
+        <button type="submit" class="btn btn-primary">登录并同步</button>
+        <button id="btnAcctCancel" class="btn btn-ghost" type="button">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ 新建现场项目弹窗 ============ -->
+<div id="projModal" class="modal" hidden>
+  <div class="modal-card modal-animate">
+    <h2>新建现场项目</h2>
+    <p class="hint">创建后即可将当前蓝牙梯控设备与该项目绑定，并持续记录部署与呼梯测试结果。</p>
+    <form id="projForm">
+      <div class="field"><label for="projNameInput">项目名称 *</label><input id="projNameInput" placeholder="如 XX大厦 1# 梯" required></div>
+      <div class="grid form2 mt8">
+        <div class="field"><label for="projSiteInput">现场/楼宇</label><input id="projSiteInput" placeholder="可选"></div>
+        <div class="field"><label for="projBrandInput">电梯品牌</label><input id="projBrandInput" placeholder="如 三菱 / 日立"></div>
+      </div>
+      <div class="grid form2 mt8">
+        <div class="field"><label for="projAddrInput">地址</label><input id="projAddrInput" placeholder="可选"></div>
+        <div class="field"><label for="projFloorInput">预计层数</label><input id="projFloorInput" type="number" min="0" max="200" placeholder="如 16"></div>
+      </div>
+      <div class="field mt8"><label for="projNoteInput">备注</label><input id="projNoteInput" placeholder="可选"></div>
+      <p id="projErr" class="hint err"></p>
+      <div class="row mt12">
+        <button type="submit" class="btn btn-primary">创建并选中</button>
+        <button id="btnProjCancel" class="btn btn-ghost" type="button">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="protocol.js"></script>
+<script src="i18n.js"></script>
+<script src="account-sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+/* 统一扁平化设计令牌：默认日间白底，支持 data-theme="dark" 夜间模式 */
+:root,
+[data-theme="light"] {
+  --ev-bg: #f6f8fb;
+  --ev-surface: #ffffff;
+  --ev-surface-2: #f1f5f9;
+  --ev-line: #e2e8f0;
+  --ev-line-strong: #cbd5e1;
+  --ev-text: #0f172a;
+  --ev-text-soft: #334155;
+  --ev-muted: #64748b;
+  --ev-primary: #2563eb;
+  --ev-primary-hover: #1d4ed8;
+  --ev-primary-soft: #eff6ff;
+  --ev-ok: #15803d;
+  --ev-ok-soft: #f0fdf4;
+  --ev-ok-text: #15803d;
+  --ev-warn: #b45309;
+  --ev-warn-soft: #fffbeb;
+  --ev-warn-text: #92400e;
+  --ev-danger: #dc2626;
+  --ev-danger-soft: #fef2f2;
+  --ev-danger-text: #b91c1c;
+  --ev-radius: 10px;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --ev-bg: #0b1019;
+  --ev-surface: #121a27;
+  --ev-surface-2: #0f1622;
+  --ev-line: #243044;
+  --ev-line-strong: #334155;
+  --ev-text: #e6edf7;
+  --ev-text-soft: #cbd5e1;
+  --ev-muted: #8ea0ba;
+  --ev-primary: #3b82f6;
+  --ev-primary-hover: #2563eb;
+  --ev-primary-soft: #1d4ed826;
+  --ev-ok: #22c55e;
+  --ev-ok-soft: #0f291a;
+  --ev-ok-text: #86efac;
+  --ev-warn: #f59e0b;
+  --ev-warn-soft: #2a1e0a66;
+  --ev-warn-text: #fde68a;
+  --ev-danger: #ef4444;
+  --ev-danger-soft: #2c1015;
+  --ev-danger-text: #fca5a5;
+  --ev-radius: 10px;
+  color-scheme: dark;
+}
+
+/* 通用扁平主题切换按钮 */
+.theme-toggle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 5px 10px; border-radius: 8px;
+  border: 1px solid var(--ev-line-strong);
+  background: var(--ev-surface); color: var(--ev-text-soft);
+  font-size: 12px; font-weight: 500; cursor: pointer;
+  white-space: nowrap; transition: border-color .15s, background .15s;
+}
+.theme-toggle:hover {
+  border-color: var(--ev-primary);
+  color: var(--ev-primary);
+  background: var(--ev-primary-soft);
+}

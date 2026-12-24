@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>梯控部署一体台 · 项目总览</title>
+<link rel="stylesheet" href="theme-tokens.css">
+<link rel="stylesheet" href="portal.css">
+<script src="theme.js"></script>
+<script src="portal-i18n.js?v=3"></script>
+</head>
+<body>
+
+<header class="ptop">
+  <div class="pbrand">
+    <div class="plogo">⌁</div>
+    <div>
+      <h1 data-pi18n="portalTitle">梯控部署一体台</h1>
+      <small data-pi18n="portalSub">前置调研 · 线束选型 · 蓝牙部署 · 指引追踪</small>
+    </div>
+  </div>
+  <nav class="pnav">
+    <a href="index.html" class="active" data-pi18n="navHome">总览</a>
+    <a href="create-project.html" data-pi18n="navCreate">创建项目</a>
+    <a href="survey.html" data-pi18n="navSurvey">前置调研</a>
+    <a href="connector/" data-pi18n="navConnector">线束选型</a>
+    <a href="ble/" data-pi18n="navBle">蓝牙部署</a>
+    <a href="guide.html" data-pi18n="navGuide">部署指引</a>
+    <a href="admin.html" data-pi18n="navAdmin">管理总后台</a>
+  </nav>
+  <div class="pacct">
+    <select class="lang-pill" data-lang-select aria-label="Language"></select>
+    <button class="theme-toggle" type="button" data-theme-toggle>🌙 夜间</button>
+    <span id="pAcctLabel">未登录</span>
+    <button id="pBtnLogin" class="pbtn sm" type="button">登录</button>
+    <button id="pBtnLogout" class="pbtn ghost sm" type="button" hidden>退出</button>
+  </div>
+</header>
+
+<main class="pwrap">
+  <div id="needLoginBox" class="pwarn-box" hidden data-pi18n="needLoginHome">
+    请先输入邮箱或手机号登录，即可创建项目并跨「前置调研 → 线束选型 → 蓝牙部署」自动同步项目与设备数据。
+  </div>
+
+  <!-- 新用户首次使用引导（无任何项目时展示） -->
+  <section class="pcard" id="newUserGuide" hidden>
+    <div class="pbetween" style="margin-bottom:12px">
+      <div>
+        <h2 style="margin:0 0 4px" data-pi18n="ngTitle">👋 欢迎使用梯控部署一体台</h2>
+        <p class="phint" style="margin:0" data-pi18n="ngDesc">第一次使用？先创建第一个现场项目，后续调研、选型、发货和蓝牙部署会自动关联该项目，无需重复填写。</p>
+      </div>
+      <a class="pbtn primary" href="create-project.html" data-pi18n="ngCta">+ 立即创建第一个项目</a>
+    </div>
+    <div class="pgrid4">
+      <div class="pmodule" style="padding:14px">
+        <span class="pico">📋</span>
+        <h3 data-pi18n="ngStep1Title">1. 创建项目</h3>
+        <p data-pi18n="ngStep1Desc">填写项目名称、地址、电梯品牌、层数、轿顶电源和联系人，建立全流程档案。</p>
+      </div>
+      <div class="pmodule" style="padding:14px">
+        <span class="pico">🔎</span>
+        <h3 data-pi18n="ngStep2Title">2. 前置调研</h3>
+        <p data-pi18n="ngStep2Desc">补充现场网络、安装空间、开门方式等勘测记录，确认施工条件。</p>
+      </div>
+      <div class="pmodule" style="padding:14px">
+        <span class="pico">🔌</span>
+        <h3 data-pi18n="ngStep3Title">3. 线束选型</h3>
+        <p data-pi18n="ngStep3Desc">拍照匹配按钮连接器与针脚线序，提交选型报告，等待线束完成与工厂发货。</p>
+      </div>
+      <div class="pmodule" style="padding:14px">
+        <span class="pico">📶</span>
+        <h3 data-pi18n="ngStep4Title">4. 蓝牙部署</h3>
+        <p data-pi18n="ngStep4Desc">连接梯控模块自动绑定项目，录入楼层标签、逐层呼梯检测并完成交付。</p>
+      </div>
+    </div>
+    <div class="prow" style="margin-top:14px">
+      <a class="pbtn ghost sm" href="guide.html" data-pi18n="ngGuideLink">先查看完整部署指引 →</a>
+    </div>
+  </section>
+
+  <!-- 当前项目进度卡片 -->
+  <section class="pcard" id="activeProjCard">
+    <div class="pbetween">
+      <div>
+        <h2 id="apTitle" data-pi18n="apNoProjTitle">尚未创建/选择项目</h2>
+        <p class="phint" id="apMeta" style="margin-bottom:0" data-pi18n="apNoProjMeta">点击「+ 创建项目」录入现场信息，即可开始全流程跟进。</p>
+      </div>
+      <div class="prow">
+        <a class="pbtn primary sm" href="create-project.html" id="apCreateBtn" data-pi18n="btnCreateProjShort">+ 创建项目</a>
+        <button class="pbtn ghost sm" type="button" id="apSwitchBtn" hidden data-pi18n="btnSwitchProj">切换项目</button>
+      </div>
+    </div>
+
+    <div class="pstepper" id="apStepper"></div>
+
+    <div class="pgrid4" id="apMetrics" style="margin-top:12px" hidden>
+      <div class="pmodule" style="padding:12px">
+        <small style="color:var(--muted)" data-pi18n="apBrandFloorLbl">电梯品牌 / 层数</small>
+        <strong id="apBrandFloor">—</strong>
+      </div>
+      <div class="pmodule" style="padding:12px">
+        <small style="color:var(--muted)" data-pi18n="apPowerLbl">轿顶电源</small>
+        <strong id="apPower">—</strong>
+      </div>
+      <div class="pmodule" style="padding:12px">
+        <small style="color:var(--muted)" data-pi18n="apDeviceLbl">已绑定设备</small>
+        <strong id="apDevice" class="pmono">—</strong>
+      </div>
+      <div class="pmodule" style="padding:12px">
+        <small style="color:var(--muted)" data-pi18n="apDeployLbl">部署进度 / 呼梯测试</small>
+        <strong id="apDeploy">—</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- 我的项目列表 -->
+  <section class="pcard" id="myProjectsCard">
+    <div class="pbetween" style="margin-bottom:10px">
+      <h2 style="margin:0" data-pi18n="myProjectsTitle">我的现场项目</h2>
+    </div>
+    <div class="ptable-wrap">
+      <table class="ptable">
+        <thead>
+          <tr>
+            <th data-pi18n="thProjAddr">项目名称 / 地址</th>
+            <th data-pi18n="thBrandFloor">品牌 / 层数</th>
+            <th data-pi18n="thStatus">状态</th>
+            <th data-pi18n="thDevice">绑定设备</th>
+            <th data-pi18n="thProgress">部署进度</th>
+            <th data-pi18n="thAction">操作</th>
+          </tr>
+        </thead>
+        <tbody id="projTableBody">
+          <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:24px" data-pi18n="loading">加载中…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- 登录弹窗 -->
+<div id="pLoginModal" class="pmodal" hidden>
+  <div class="pmodal-card">
+    <h2 style="margin:0 0 6px" data-pi18n="lblLoginTitle">登录账号</h2>
+    <p class="phint" data-pi18n="loginHintAll">输入邮箱或手机号即可登录，全站（调研 / 选型 / 蓝牙部署）共享同一账号与项目列表。</p>
+    <form id="pLoginForm">
+      <div class="pfield">
+        <label for="pLoginInput" data-pi18n="lblLoginInput">邮箱或手机号</label>
+        <input id="pLoginInput" placeholder="name@company.com / 13800138000" data-pi18n-ph="loginInputPh" required>
+      </div>
+      <div id="pLoginErr" class="perr"></div>
+      <div class="prow" style="margin-top:10px">
+        <button class="pbtn primary" type="submit" data-pi18n="btnLoginSubmit">登录 / 切换</button>
+        <button class="pbtn ghost" type="button" id="pLoginCancel" data-pi18n="btnCancel">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="portal-core.js?v=3"></script>
+<script>
+(function () {
+  var P = window.ElevatorPortal;
+  var esc = P.esc;
+  var T = function (k, fb) { return (window.ElevatorI18nPortal && window.ElevatorI18nPortal.t) ? window.ElevatorI18nPortal.t(k) : fb; };
+
+  function render() {
+    P.renderTopBar({ onAuthChange: render });
+    var st = P.state;
+    document.getElementById('needLoginBox').hidden = !!st.account;
+    var noProject = !!st.account && !st.projects.length;
+    document.getElementById('newUserGuide').hidden = !noProject;
+    document.getElementById('activeProjCard').hidden = !st.account || noProject;
+    document.getElementById('myProjectsCard').hidden = !st.account || noProject;
+    document.getElementById('apSwitchBtn').hidden = st.projects.length < 2;
+
+    var proj = P.getSelectedProject();
+    var stepBox = document.getElementById('apStepper');
+    var rank = proj ? P.statusRank(proj.status) : -1;
+    var steps = [{ key: 'survey_pending', label: T('stepCreate', '创建项目') }].concat(P.STEP_ORDER);
+    stepBox.innerHTML = steps.map(function (s, idx) {
+      var sr = P.statusRank(s.key);
+      var cls = 'pstep';
+      if (proj && (rank > sr || proj.status === 'completed')) cls += ' done';
+      else if (proj && rank === sr) cls += ' active';
+      return '<div class="' + cls + '"><strong>' + (idx + 1) + '. ' + esc(s.label) + '</strong>' +
+        (cls.indexOf('done') >= 0 ? esc(T('stepDone', '✓ 已完成')) : (cls.indexOf('active') >= 0 ? esc(T('stepCurrent', '进行中')) : esc(T('stepTodo', '待办')))) + '</div>';
+    }).join('');
+
+    if (proj) {
+      document.getElementById('apTitle').textContent = proj.name + (proj.site ? ' · ' + proj.site : '');
+      document.getElementById('apMeta').textContent =
+        (proj.address || T('apAddrMissing', '未填写地址')) +
+        (proj.contactName ? (' · ' + T('apContact', '联系人') + ' ' + proj.contactName) : '') +
+        (proj.contactPhone ? (' (' + proj.contactPhone + ')') : '');
+      document.getElementById('apMetrics').hidden = false;
+      document.getElementById('apBrandFloor').textContent = (proj.elevatorBrand || T('apBrandMissing', '未填品牌')) + ' / ' + (proj.floorCount || '—') + ' ' + T('unitFloor', '层');
+      document.getElementById('apPower').textContent = (P.POWER_LABEL[proj.carTopPower] || T('pw_unknown', '待确认')) +
+        (proj.carTopPowerNote ? '（' + proj.carTopPowerNote + '）' : '');
+      document.getElementById('apDevice').textContent = (proj.device && proj.device.deviceId)
+        ? (proj.device.bleName || proj.device.deviceId)
+        : T('apNotBound', '未绑定');
+      var dep = proj.deployment || {};
+      var ct = dep.callTest || { ok: [], fail: [] };
+      document.getElementById('apDeploy').textContent =
+        T('apRecorded', '已录') + ' ' + (dep.configuredFloors || 0) + '/' + (dep.floorTop || proj.floorCount || 0) + ' ' + T('unitFloor', '层') +
+        ((ct.ok && ct.ok.length) || (ct.fail && ct.fail.length)
+          ? (' · ' + T('apCallTest', '呼梯') + ' ' + (ct.ok || []).length + '✓/' + (ct.fail || []).length + '✗')
+          : '');
+    } else {
+      document.getElementById('apTitle').textContent = T('apNoProjTitle', '尚未创建/选择项目');
+      document.getElementById('apMeta').textContent = T('apNoProjMeta', '点击「+ 创建项目」录入现场信息，即可开始全流程跟进。');
+      document.getElementById('apMetrics').hidden = true;
+    }
+
+    var tbody = document.getElementById('projTableBody');
+    if (!st.projects.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:24px">' +
+        esc(st.account ? T('projEmptyNoProj', '暂无项目，点击「+ 创建项目」开始') : T('projEmptyLogin', '请先登录账号查看您的项目')) + '</td></tr>';
+      return;
+    }
+    tbody.innerHTML = st.projects.map(function (p) {
+      var dep = p.deployment || {};
+      var isSel = proj && p.id === proj.id;
+      return '<tr class="proj-row' + (isSel ? ' is-selected' : '') + '" data-sel="' + esc(p.id) + '">' +
+        '<td><strong>' + esc(p.name) + '</strong><br><small style="color:var(--ev-muted)">' + esc(p.address || p.site || '—') + '</small></td>' +
+        '<td>' + esc(p.elevatorBrand || '—') + ' / ' + (p.floorCount || '—') + esc(T('unitFloor', '层')) + '</td>' +
+        '<td><span class="pstatus" data-st="' + esc(p.status) + '">' + esc(P.STATUS_LABEL[p.status] || p.status) + '</span></td>' +
+        '<td class="pmono">' + esc((p.device && (p.device.bleName || p.device.deviceId)) || '—') + '</td>' +
+        '<td>' + (dep.configuredFloors || 0) + '/' + (dep.floorTop || p.floorCount || 0) + esc(T('unitFloor', '层')) + '</td>' +
+        '<td class="prow">' +
+          '<button class="pbtn ' + (isSel ? 'primary' : '') + ' sm" data-sel="' + esc(p.id) + '">' + esc(isSel ? T('btnCurrent', '✓ 当前') : T('btnSelect', '选中')) + '</button>' +
+          '<a class="pbtn ghost sm" href="survey.html?project=' + encodeURIComponent(p.id) + '">' + esc(T('navSurvey', '前置调研')) + '</a>' +
+          '<a class="pbtn ghost sm" href="connector/?project=' + encodeURIComponent(p.id) + '">' + esc(T('navConnector', '线束选型')) + '</a>' +
+          '<a class="pbtn ghost sm" href="ble/?project=' + encodeURIComponent(p.id) + '">' + esc(T('apActBle', '蓝牙')) + '</a>' +
+        '</td></tr>';
+    }).join('');
+
+    tbody.querySelectorAll('tr.proj-row').forEach(function (tr) {
+      tr.addEventListener('click', function (e) {
+        if (e.target.closest('a')) return;
+        P.selectProject(tr.dataset.sel);
+        render();
+      });
+    });
+  }
+
+  window.__onPortalLangChange = function () { render(); };
+
+  document.getElementById('apSwitchBtn').addEventListener('click', function () {
+    P.openProjectPickModal({ projects: P.state.projects, onPick: function () { render(); } });
+  });
+
+  P.renderTopBar({ onAuthChange: render });
+  P.refresh().then(function () {
+    render();
+    if (!P.state.account) P.openLoginModal({ required: true, onLogin: render });
+  });
+})();
+</script>
+</body>
+</html>

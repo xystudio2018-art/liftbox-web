@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>部署指引 · 梯控部署一体台</title>
+<link rel="stylesheet" href="theme-tokens.css">
+<link rel="stylesheet" href="portal.css">
+<script src="theme.js"></script>
+<script src="portal-i18n.js?v=3"></script>
+</head>
+<body>
+
+<header class="ptop">
+  <div class="pbrand">
+    <div class="plogo">⌁</div>
+    <div>
+      <h1 data-pi18n="guideTitle">现场部署指引</h1>
+      <small data-pi18n="guideSub">标准化安装与调试核对清单</small>
+    </div>
+  </div>
+  <nav class="pnav">
+    <a href="index.html" data-pi18n="navHome">总览</a>
+    <a href="create-project.html" data-pi18n="navCreate">创建项目</a>
+    <a href="survey.html" data-pi18n="navSurvey">前置调研</a>
+    <a href="connector/" data-pi18n="navConnector">线束选型</a>
+    <a href="ble/" data-pi18n="navBle">蓝牙部署</a>
+    <a href="guide.html" class="active" data-pi18n="navGuide">部署指引</a>
+  </nav>
+  <div class="pacct">
+    <select class="lang-pill" data-lang-select aria-label="Language"></select>
+    <button class="theme-toggle" type="button" data-theme-toggle>🌙 夜间</button>
+    <span id="pAcctLabel">未登录</span>
+    <button id="pBtnLogin" class="pbtn sm" type="button">登录</button>
+    <button id="pBtnLogout" class="pbtn ghost sm" type="button" hidden>退出</button>
+  </div>
+</header>
+
+<main class="pwrap">
+  <section class="pcard">
+    <div class="pbetween">
+      <div>
+        <h2 data-pi18n="guideCardTitle">标准部署与验收流程</h2>
+        <p class="phint" style="margin-bottom:0" id="guideProjHint">勾选每一步完成状态，进度将保存在当前浏览器。</p>
+      </div>
+      <div class="prow">
+        <span id="guideProgress" class="pbadge on">0 / 7</span>
+        <button class="pbtn ghost sm" id="guideReset" type="button" data-pi18n="guideReset">重置勾选</button>
+      </div>
+    </div>
+    <div id="guideList" style="margin-top:14px"></div>
+  </section>
+</main>
+
+<div id="pLoginModal" class="pmodal" hidden>
+  <div class="pmodal-card">
+    <h2 style="margin:0 0 6px">登录账号</h2>
+    <p class="phint">输入邮箱或手机号即可登录。</p>
+    <form id="pLoginForm">
+      <div class="pfield"><label for="pLoginInput">邮箱或手机号</label><input id="pLoginInput" required></div>
+      <div id="pLoginErr" class="perr"></div>
+      <div class="prow" style="margin-top:10px">
+        <button class="pbtn primary" type="submit">登录 / 切换</button>
+        <button class="pbtn ghost" type="button" id="pLoginCancel">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="portal-core.js?v=3"></script>
+<script>
+(function () {
+  var P = window.ElevatorPortal;
+  var STEPS = [
+    { id: 's1', title: '确认前置调研与现场安全', desc: '仅限持证电梯维保人员操作。核对项目名称、楼层数、轿顶电源（AC220V / DC24V）是否具备，准备万用表和绝缘胶带。', href: 'survey.html', btn: '核对调研信息' },
+    { id: 's2', title: '完成线束选型与接线核对', desc: '拍摄按钮背面与线束端连接器照片，提交选型报告并确认转接线束型号与针脚线序（黄/红为关键按钮信号线）。', href: 'connector/', btn: '打开线束选型' },
+    { id: 's3', title: '安装梯控模块并上电检查', desc: '固定梯控盒与天线，接入轿顶电源与转接线束，确认指示灯正常闪烁、RFID 读卡器朝向井道磁条/标签且无金属遮挡。', href: '', btn: '' },
+    { id: 's4', title: '连接蓝牙上位机并绑定项目', desc: '使用安卓/桌面 Chrome 或 Edge（iOS 请用 Bluefy）打开蓝牙部署页面，连接 ELEVATOR_CONFIG 设备，自动绑定序列号到当前项目。', href: 'ble/', btn: '打开蓝牙部署' },
+    { id: 's5', title: '核对最高层并逐层录入 RFID', desc: '确认最高层数（已从前置调研自动带入），乘梯逐层点击测稳读卡录入；完成后执行「重复标签诊断」确保无跨层冲突。', href: 'ble/', btn: '去录入标签' },
+    { id: 's6', title: '逐层呼梯检测与释放控制', desc: '切换到「状态与控制」标签页，启动「接线后逐层呼梯检测」，逐层确认是否呼上；结束后务必点击「释放所有层控制」。', href: 'ble/', btn: '去呼梯检测' },
+    { id: 's7', title: '配置联网并确认完成交付', desc: '在「网络与配网」确认 4G 或 WiFi 已在线并上报 IP，回到顶部点击「确认完成」，完成全流程归档。', href: 'index.html', btn: '回到项目总览' }
+  ];
+
+  function storageKey() {
+    var p = P.getSelectedProject();
+    return 'qy_guide_done_' + (p ? p.id : 'default');
+  }
+  function loadDone() {
+    try { return JSON.parse(localStorage.getItem(storageKey()) || '{}'); } catch (e) { return {}; }
+  }
+  function saveDone(obj) {
+    try { localStorage.setItem(storageKey(), JSON.stringify(obj)); } catch (e) {}
+  }
+
+  function render() {
+    P.renderTopBar({ onAuthChange: render });
+    var proj = P.getSelectedProject();
+    document.getElementById('guideProjHint').textContent = proj
+      ? ('当前项目：' + proj.name + '（' + (proj.elevatorBrand || '未填品牌') + ' / ' + (proj.floorCount || '—') + ' 层）')
+      : '勾选每一步完成状态，进度将保存在当前浏览器。';
+
+    var done = loadDone();
+    var count = 0;
+    var box = document.getElementById('guideList');
+    box.innerHTML = STEPS.map(function (s, i) {
+      var chk = !!done[s.id];
+      if (chk) count++;
+      var action = s.href
+        ? '<a class="pbtn sm" href="' + s.href + (proj ? '?project=' + encodeURIComponent(proj.id) : '') + '">' + s.btn + ' →</a>'
+        : '';
+      return '<div class="pguide-step' + (chk ? ' checked' : '') + '">' +
+        '<div class="pguide-num">' + (chk ? '✓' : (i + 1)) + '</div>' +
+        '<div class="pguide-body"><h4>' + s.title + '</h4><p>' + s.desc + '</p>' + action + '</div>' +
+        '<input class="pguide-chk" type="checkbox" data-sid="' + s.id + '" ' + (chk ? 'checked' : '') + '>' +
+      '</div>';
+    }).join('');
+    document.getElementById('guideProgress').textContent = count + ' / ' + STEPS.length;
+
+    box.querySelectorAll('.pguide-chk').forEach(function (el) {
+      el.addEventListener('change', function () {
+        var d = loadDone();
+        d[el.dataset.sid] = el.checked;
+        saveDone(d);
+        render();
+      });
+    });
+  }
+
+  document.getElementById('guideReset').addEventListener('click', function () {
+    saveDone({});
+    render();
+  });
+
+  P.refresh().then(render);
+})();
+</script>
+</body>
+</html>

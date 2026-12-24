@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>梯控模块 · 工厂检测台</title>
+<link rel="stylesheet" href="/theme-tokens.css">
+<link rel="stylesheet" href="/ble/styles.css">
+<link rel="stylesheet" href="/ble/theme-ble.css">
+<link rel="stylesheet" href="/ble/factory.css?v=3">
+<script src="/theme.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">🏭</span>
+    <div>
+      <h1>梯控模块 <small>工厂检测台 · Factory Test</small></h1>
+      <p class="sub">连接梯控 · 引导式检测 · 气压/配网/网络诊断 · 发货与追溯</p>
+    </div>
+  </div>
+  <div class="connbox">
+    <div class="conninfo">
+      <span id="connState" class="badge badge-off">未连接</span>
+      <span id="devName" class="devname">—</span>
+      <span id="devMeta" class="devmeta"></span>
+    </div>
+    <div class="connbtns">
+      <a class="btn btn-ghost btn-sm" href="/admin">← 管理总后台</a>
+      <a class="btn btn-ghost btn-sm" href="/ble/">工程部署台</a>
+      <button class="theme-toggle" type="button" data-theme-toggle>🌙 夜间</button>
+      <button id="btnConnect" class="btn btn-primary" type="button" disabled>连接设备</button>
+      <button id="btnDisconnect" class="btn btn-ghost" type="button" disabled>断开</button>
+    </div>
+  </div>
+</header>
+
+<div id="supportWarning" class="warning" hidden></div>
+
+<!-- 管理员登录门禁 -->
+<div id="authGate" class="factory-gate" hidden>
+  <form class="card gate-card" id="loginForm" autocomplete="off">
+    <h2>🔐 工厂检测需要管理员登录</h2>
+    <p class="hint">使用梯控管理后台的管理员账号（超级管理员 / 普通管理员均可）。登录后同一浏览器内会自动共享登录态，工厂检测数据将记录操作人并保存到数据库。</p>
+    <div id="localAdminHint" class="local-admin-hint" hidden></div>
+    <div class="field">
+      <label for="loginUser">管理员用户名</label>
+      <input id="loginUser" type="text" required placeholder="例如 superadmin" autocomplete="username">
+    </div>
+    <div class="field">
+      <label for="loginPass">密码</label>
+      <input id="loginPass" type="password" required placeholder="请输入密码" autocomplete="current-password">
+    </div>
+    <p id="loginErr" class="hint err-text"></p>
+    <div class="row">
+      <button type="submit" class="btn btn-primary" id="btnLoginSubmit">登录并进入工厂检测</button>
+      <button type="button" class="btn btn-ghost" id="btnCheckSession">读取本机已登录管理员</button>
+    </div>
+    <p class="hint mb0 mt12">提示：若已在 <a href="/admin">管理总后台</a> 登录，点「读取本机已登录管理员」或直接刷新本页即可自动进入。</p>
+  </form>
+</div>
+
+<main class="wrap" id="factoryMain" hidden>
+  <!-- 操作员 & 顶部统计 -->
+  <div class="operator-bar card">
+    <div class="row">
+      <span class="operator-badge">👤 <strong id="operatorName">—</strong></span>
+      <span id="operatorRole" class="pill">—</span>
+      <span id="operatorSavedHint" class="muted"></span>
+    </div>
+    <div class="row">
+      <button id="btnRefreshStats" class="btn btn-ghost btn-sm" type="button">↻ 刷新统计</button>
+      <button id="btnLogout" class="btn btn-ghost btn-sm" type="button">退出管理员</button>
+    </div>
+  </div>
+
+  <div class="factory-stats" id="factoryStats">
+    <div class="fstat fstat-total"><span>历史梯控总数</span><strong id="statTotal">0</strong><small>含已发货 / 返厂设备</small></div>
+    <div class="fstat fstat-ok"><span>已完成测试（合格待发）</span><strong id="statPassed">0</strong><small>通过全部检测项</small></div>
+    <div class="fstat fstat-bad"><span>测试失败</span><strong id="statFailed">0</strong><small>可重新连接重测</small></div>
+    <div class="fstat fstat-wip"><span>已连接 / 进度未完成</span><strong id="statInProgress">0</strong><small>待继续检测</small></div>
+    <div class="fstat fstat-ship"><span>已发货</span><strong id="statShipped">0</strong><small>已绑定发货项目</small></div>
+    <div class="fstat fstat-return"><span>返厂 / 退货设备</span><strong id="statReturned">0</strong><small>保留全部历史记录</small></div>
+  </div>
+
+  <nav class="tabs factory-tabs" id="factoryTabs">
+    <button class="tab active" data-ftab="test" type="button">🧪 引导式工厂检测</button>
+    <button class="tab" data-ftab="ship" type="button">📦 发货管理</button>
+    <button class="tab" data-ftab="library" type="button">🗂 梯控库概览</button>
+  </nav>
+
+  <!-- ================= 引导式工厂检测 ================= -->
+  <section class="fpanel active" id="fpanel-test">
+    <div class="card hero-card">
+      <div class="card-head">
+        <div>
+          <h2>1. 连接梯控设备</h2>
+          <p class="hint mb0" id="connHint">点击右上角「连接设备」，选择广播名以 ELEVATOR_CONFIG 开头的梯控模块；连接后自动读取设备信息并创建/恢复检测记录。</p>
+        </div>
+        <div class="row">
+          <label class="switch-inline"><input id="chkAllDevices" type="checkbox"> <span>显示全部蓝牙设备</span></label>
+        </div>
+      </div>
+      <div id="deviceInfoBox" class="fid-grid">
+        <div class="fid-item"><span>设备 SN / UUID</span><strong id="infoDeviceId" class="mono">—</strong></div>
+        <div class="fid-item"><span>BLE 名称</span><strong id="infoBleName" class="mono">—</strong></div>
+        <div class="fid-item"><span>IMEI</span><strong id="infoImei" class="mono">—</strong></div>
+        <div class="fid-item"><span>ICCID</span><strong id="infoIccid" class="mono">—</strong></div>
+        <div class="fid-item"><span>固件版本</span><strong id="infoFw" class="mono">—</strong></div>
+        <div class="fid-item"><span>设备最高楼层</span><strong id="infoFloorTop" class="mono">—</strong></div>
+      </div>
+    </div>
+
+    <div class="test-status-bar card" id="testStatusBar">
+      <div>
+        <strong id="testStatusTitle">尚未开始检测</strong>
+        <span id="testStatusSub" class="muted">请先连接梯控设备</span>
+      </div>
+      <div class="row">
+        <button id="btnRetest" class="btn btn-warn btn-sm" type="button" hidden>🔁 重新测试（新建检测）</button>
+        <button id="btnSubmitTest" class="btn btn-primary btn-sm" type="button" hidden>✅ 提交检测结果</button>
+      </div>
+    </div>
+    <div id="deviceHistoryBanner" class="result-box history-banner" hidden></div>
+
+    <div class="wizard" id="wizardBox">
+      <div class="wizard-head card">
+        <div class="wizard-top">
+          <div class="wizard-top-left">
+            <span class="wizard-index" id="wizStepIndex">第 1 / 7 步</span>
+            <strong class="wizard-title" id="wizStepTitle">设备信息与固件读取</strong>
+          </div>
+          <span class="step-pill pending" id="wizStepStatus">待检测</span>
+        </div>
+        <div class="wizard-progress"><div class="wizard-progress-fill" id="wizProgressBar"></div></div>
+        <div class="wizard-dots" id="wizDots"></div>
+      </div>
+
+      <div class="steps-grid" id="wizardSteps">
+      <!-- 步骤 1 设备信息 -->
+      <div class="card step-card" id="step-deviceInfo">
+        <div class="step-head">
+          <div class="step-title"><span class="step-num">1</span> 设备信息与固件读取 <span class="step-pill pending" id="pill-deviceInfo">待检测</span></div>
+          <span class="muted mono" id="time-deviceInfo"></span>
+        </div>
+        <p class="hint mb0" id="detail-deviceInfo">连接后自动读取 DEVICE_INFO / OTA_INFO / GET_CONFIG，校验设备 SN 与固件版本。</p>
+      </div>
+
+      <!-- 步骤 2 楼层灯光 -->
+      <div class="card step-card" id="step-floors">
+        <div class="step-head">
+          <div class="step-title"><span class="step-num">2</span> 楼层灯光测试 <span class="step-pill pending" id="pill-floors">待检测</span></div>
+          <span class="muted mono" id="time-floors"></span>
+        </div>
+        <p class="hint">点击「一键触发所有楼层」将按 <strong>1F → <span id="floorTopLabel">—</span>F</strong> 依次发送呼梯指令触发全部楼层，请人工观察所有楼层指示灯是否都亮起。</p>
+        <div class="row">
+          <button id="btnFloorsTrigger" class="btn btn-primary" type="button" disabled>⚡ 一键触发所有楼层</button>
+          <span id="floorsProgress" class="muted"></span>
+        </div>
+        <div id="floorsConfirmBox" class="confirm-box" hidden>
+          <div>请确认：全部楼层指示灯是否都已亮起？</div>
+          <div class="row mt8">
+            <button id="btnFloorsPass" class="btn btn-ok btn-sm" type="button">✅ 全部亮起（通过）</button>
+            <button id="btnFloorsFail" class="btn btn-danger btn-sm" type="button">❌ 有灯不亮 / 异常（不通过）</button>
+          </div>
+        </div>
+        <p class="step-detail" id="detail-floors"></p>
+      </div>
+
+      <!-- 步骤 3 开门 -->
+      <div class="card step-card" id="step-doorOpen">
+        <div class="step-head">
+          <div class="step-title"><span class="step-num">3</span> 开门测试 <span class="step-pill pending" id="pill-doorOpen">待检测</span></div>
+          <span class="muted mono" id="time-doorOpen"></span>
+        </div>
+        <p class="hint">人工触发开门指令（CMD 0x0C door=1），确认开门动作是否触发成功。</p>
+        <div class="row">
+          <button id="btnDoorOpen" class="btn btn-primary" type="button" disabled>🚪 触发开门</button>
+          <span id="openProgress" class="muted"></span>
+        </div>
+        <div id="openConfirmBox" class="confirm-box" hidden>
+          <div>请确认：开门是否触发成功？</div>
+          <div class="row mt8">
+            <button id="btnOpenPass" class="btn btn-ok btn-sm" type="button">✅ 开门成功（通过）</button>
+            <button id="btnOpenFail" class="btn btn-danger btn-sm" type="button">❌ 开门失败（不通过）</button>
+          </div>
+        </div>
+        <p class="step-detail" id="detail-doorOpen"></p>
+      </div>
+
+      <!-- 步骤 4 关门 -->
+      <div class="card step-card" id="step-doorClose">
+        <div class="step-head">
+          <div class="step-title"><span class="step-num">4</span> 关门测试 <span class="step-pill pending" id="pill-doorClose">待检测</span></div>
+          <span class="muted mono" id="time-doorClose"></span>
+        </div>
+        <p class="hint">人工触发关门指令（CMD 0x0C door=0），确认关门动作是否触发成功。</p>
+        <div class="row">
+          <button id="btnDoorClose" class="btn btn-primary" type="button" disabled>🚪 触发关门</button>
+          <span id="closeProgress" class="muted"></span>
+        </div>
+        <div id="closeConfirmBox" class="confirm-box" hidden>
+          <div>请确认：关门是否触发成功？</div>
+          <div class="row mt8">
+            <button id="btnClosePass" class="btn btn-ok btn-sm" type="button">✅ 关门成功（通过）</button>
+            <button id="btnCloseFail" class="btn btn-danger btn-sm" type="button">❌ 关门失败（不通过）</button>
+          </div>
+        </div>
+        <p class="step-detail" id="detail-doorClose"></p>
+      </div>
+
+      <!-- 步骤 5 气压检测 -->
+      <div class="card step-card" id="step-pressure">
+        <div class="step-head">
+          <div class="step-title"><span class="step-num">5</span> 气压数值检测 <span class="step-pill pending" id="pill-pressure">待检测</span></div>
+          <span class="muted mono" id="time-pressure"></span>
+        </div>
+        <p class="hint">自动连续采样设备气压，判断数值是否处于合理范围，以及采样期间是否在允许范围内波动。</p>
+        <div class="fparam-grid">
+          <div class="field"><label>气压下限 (Pa)</label><input id="pMin" type="number" value="80000" min="0" max="200000"></div>
+          <div class="field"><label>气压上限 (Pa)</label><input id="pMax" type="number" value="110000" min="0" max="200000"></div>
+          <div class="field"><label>允许波动 (Pa, 最大值-最小值)</label><input id="pFluct" type="number" value="2000" min="0" max="50000"></div>
+          <div class="field"><label>采样次数</label><input id="pCount" type="number" value="12" min="3" max="30"></div>
+        </div>
+        <div class="row">
+          <button id="btnPressureRun" class="btn btn-primary" type="button" disabled>📈 开始气压检测</button>
+          <span id="pressureProgress" class="muted"></span>
+        </div>
+        <div id="pressureResult" class="result-box" hidden></div>
+      </div>
+
+      <!-- 步骤 6 配网 -->
+      <div class="card step-card" id="step-provision">
+        <div class="step-head">
+          <div class="step-title"><span class="step-num">6</span> 配网（WiFi / 4G） <span class="step-pill pending" id="pill-provision">待检测</span></div>
+          <span class="muted mono" id="time-provision"></span>
+        </div>
+        <p class="hint">智能检测：若所选通道此刻已在线且信号达标，可直接点「当前通道在线，直接通过」；也可切换通道写入配置并重启验证。默认任一通道通过即可，勾选「双通道必测」后需 WiFi 与 4G 均通过。</p>
+        <div class="prov-settings">
+          <label class="checkline"><input type="checkbox" id="chkProvRequireBoth"> <span>双通道必测（WiFi 与 4G 均需通过）</span></label>
+          <label class="prov-rssi">RSSI 合格下限 <input id="provMinRssi" type="number" value="-100" min="-120" max="-40" step="1"> dBm</label>
+        </div>
+        <div class="row">
+          <label class="switch-inline"><input type="radio" name="provMode" value="WIFI" checked> <span>📶 WiFi 配网</span></label>
+          <label class="switch-inline"><input type="radio" name="provMode" value="RNDIS"> <span>📡 4G (RNDIS)</span></label>
+          <span class="muted" id="provRunningMode"></span>
+        </div>
+        <div id="provWifiBlock" class="prov-block mt12">
+          <div class="row">
+            <button id="btnScanWifi" class="btn btn-ghost btn-sm" type="button" disabled>📡 扫描周边 WiFi</button>
+            <span id="wifiScanStatus" class="muted">尚未扫描</span>
+          </div>
+          <ul id="wifiList" class="wifi mt8"><li class="muted">点击扫描后选择现场 WiFi</li></ul>
+          <div class="grid form2 mt8">
+            <div class="field"><label for="provSsid">目标 WiFi 名称 (SSID)</label><input id="provSsid" placeholder="点击上方热点或手动输入"></div>
+            <div class="field"><label for="provPass">WiFi 密码</label><input id="provPass" type="password" placeholder="无密码可留空"></div>
+          </div>
+        </div>
+        <div id="provRndisBlock" class="prov-block mt12" hidden>
+          <div class="apn-presets" id="apnPresets">
+            <button type="button" class="pill" data-apn="cmiot:IP">cmiot:IP</button>
+            <button type="button" class="pill" data-apn="cmnet:IP">cmnet:IP</button>
+            <button type="button" class="pill" data-apn="3gnet:IP">3gnet:IP</button>
+            <button type="button" class="pill" data-apn="ctnet:IP">ctnet:IP</button>
+          </div>
+          <div class="field mt8"><label for="provApn">APN（可选，格式 名称:PDP，留空则保持设备原 APN）</label><input id="provApn" placeholder="如 cmiot:IP"></div>
+        </div>
+        <div class="row mt12">
+          <button id="btnProvDirect" class="btn btn-ok" type="button" disabled>✅ 当前通道在线，直接通过</button>
+          <button id="btnProvision" class="btn btn-primary" type="button" disabled>📡 写入配置并重启验证</button>
+          <span id="provMsg" class="muted"></span>
+        </div>
+        <div id="provModesBox" class="result-box" hidden></div>
+        <p class="step-detail" id="detail-provision"></p>
+      </div>
+
+      <!-- 步骤 7 网络诊断 -->
+      <div class="card step-card" id="step-network">
+        <div class="step-head">
+          <div class="step-title"><span class="step-num">7</span> 网络诊断 <span class="step-pill pending" id="pill-network">待检测</span></div>
+          <span class="muted mono" id="time-network"></span>
+        </div>
+        <p class="hint">读取设备 NET_INFO：校验联网通道、在线状态、IP 分配与信号强度（RSSI / RSRQ / SNR）。</p>
+        <div class="row">
+          <button id="btnNetDiag" class="btn btn-primary" type="button" disabled>🩺 开始网络诊断</button>
+          <span id="netDiagProgress" class="muted"></span>
+        </div>
+        <div id="netResult" class="result-box" hidden></div>
+      </div>
+
+      <div class="wizard-nav" id="wizardNav">
+        <button id="btnWizPrev" class="btn btn-ghost" type="button" disabled>← 上一步</button>
+        <span class="wizard-nav-hint" id="wizNavHint"></span>
+        <button id="btnWizNext" class="btn btn-primary" type="button" disabled>下一步 →</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>通信日志</h2>
+        <button id="btnClearLog" class="btn btn-ghost btn-sm" type="button">清空日志</button>
+      </div>
+      <div id="log" class="log factory-log"></div>
+    </div>
+  </section>
+
+  <!-- ================= 发货管理 ================= -->
+  <section class="fpanel" id="fpanel-ship" hidden>
+    <div class="card hero-card">
+      <div class="card-head">
+        <div>
+          <h2>📦 完成测试的梯控发货</h2>
+          <p class="hint mb0">仅展示<strong>已完成工厂检测（合格待发）</strong>的梯控；发货项目仅可选择<strong>「线束完成」</strong>状态订单。确认后项目将自动进入「已发货」状态。</p>
+        </div>
+        <button id="btnRefreshShip" class="btn btn-ghost btn-sm" type="button">↻ 刷新</button>
+      </div>
+      <div class="ship-grid">
+        <div class="field">
+          <label for="shipDevice">选择待发货梯控（完成测试）</label>
+          <select id="shipDevice"><option value="">— 暂无完成测试的梯控 —</option></select>
+        </div>
+        <div class="field">
+          <label for="shipProject">选择发货项目（仅「线束完成」状态）</label>
+          <select id="shipProject"><option value="">— 暂无可发货项目 —</option></select>
+        </div>
+        <div class="field">
+          <label for="shipRobotSn">机器人 SN（选填）</label>
+          <input id="shipRobotSn" placeholder="如 ROBOT-2026-0001">
+        </div>
+      </div>
+      <div id="shipDeviceInfo" class="result-box" hidden></div>
+      <div id="shipProjectInfo" class="result-box" hidden></div>
+      <div class="row mt12">
+        <button id="btnShip" class="btn btn-ok" type="button" disabled>✅ 确认发货</button>
+        <span id="shipMsg" class="muted"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>已发货梯控</h2><span id="shippedCount" class="muted"></span></div>
+      <div class="ptable-wrap"><table class="ftable"><thead><tr>
+        <th>设备 SN</th><th>机器人 SN</th><th>发货项目</th><th>客户账号</th><th>项目地址</th><th>发货人 / 时间</th><th>操作</th>
+      </tr></thead><tbody id="shippedList"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ================= 梯控库概览 ================= -->
+  <section class="fpanel" id="fpanel-library" hidden>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>🗂 梯控库概览</h2>
+          <p class="hint mb0">查看所有进入过工厂检测的梯控（含已发货与返厂设备）；失败/未完成设备重新连接后可继续或重新测试，已发货设备可办理退货返厂并保留全部历史。</p>
+        </div>
+        <div class="row">
+          <div class="filter-pills" id="libFilterBar">
+            <button class="pill active" data-ffilter="all" type="button">全部</button>
+            <button class="pill" data-ffilter="passed" type="button">合格待发</button>
+            <button class="pill" data-ffilter="failed" type="button">测试失败</button>
+            <button class="pill" data-ffilter="in_progress" type="button">未完成</button>
+            <button class="pill" data-ffilter="shipped" type="button">已发货</button>
+            <button class="pill" data-ffilter="returned" type="button">返厂重测</button>
+          </div>
+          <input id="libSearch" class="fsearch" placeholder="搜索 SN / 项目 / 客户 / 操作人">
+        </div>
+      </div>
+      <div class="ptable-wrap"><table class="ftable"><thead><tr>
+        <th>设备 SN / BLE</th><th>状态</th><th>检测次数 / 最近结果</th><th>操作员 / 时间</th><th>项目 / 客户</th><th>机器人 SN</th><th>操作</th>
+      </tr></thead><tbody id="libList"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<!-- 历史提醒 / 退货机处理弹窗 -->
+<div class="modal" id="deviceHistoryModal" hidden>
+  <div class="modal-card modal-animate">
+    <div class="modal-head">
+      <h2 id="dhmTitle">设备历史提醒</h2>
+      <button class="btn btn-ghost btn-sm" id="dhmClose" type="button">×</button>
+    </div>
+    <div id="dhmBody"></div>
+    <div class="modal-foot" id="dhmActions"></div>
+  </div>
+</div>
+
+<script src="/ble/protocol.js"></script>
+<script src="/ble/factory.js?v=5"></script>
+</body>
+</html>

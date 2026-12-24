@@ -1,0 +1,7 @@
+# 本地运行缓存 / 凭据
+.wrangler/
+.workbuddy/
+# 运行时数据
+*.log
+*.tmp
+.DS_Store

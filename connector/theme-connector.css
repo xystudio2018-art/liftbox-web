@@ -1,0 +1,72 @@
+/* 线束选型模块统一扁平化主题覆盖（默认日间白底，支持夜间切换） */
+#evPortalBridgeBar {
+  background: var(--ev-surface-2) !important;
+  color: var(--ev-text-soft) !important;
+  border-bottom: 1px solid var(--ev-line) !important;
+}
+#evPortalBridgeBar a { color: var(--ev-text-soft) !important; }
+#evPortalBridgeBar a.ev-home-link { color: var(--ev-primary) !important; font-weight: 600 !important; }
+#evPortalBridgeBar select {
+  background: var(--ev-surface) !important;
+  color: var(--ev-text) !important;
+  border-color: var(--ev-line-strong) !important;
+}
+
+/* 扁平化：减少重阴影 */
+body { background: var(--ev-bg) !important; color: var(--ev-text) !important; }
+.topbar {
+  background: var(--ev-surface) !important;
+  border-bottom: 1px solid var(--ev-line) !important;
+  box-shadow: none !important;
+}
+.step-card, .survey-card, .gallery-card, .result-card, .modal-box, .table-wrap, .info-card {
+  box-shadow: none !important;
+}
+.footer {
+  background: var(--ev-surface) !important;
+  border-top: 1px solid var(--ev-line) !important;
+  color: var(--ev-muted) !important;
+}
+
+/* 夜间模式覆盖 */
+[data-theme="dark"] .hero {
+  background: var(--ev-surface) !important;
+  border-bottom: 1px solid var(--ev-line) !important;
+  color: var(--ev-text) !important;
+}
+[data-theme="dark"] .section.alt { background: var(--ev-bg) !important; }
+[data-theme="dark"] .topbar,
+[data-theme="dark"] .step-card,
+[data-theme="dark"] .survey-card,
+[data-theme="dark"] .gallery-card,
+[data-theme="dark"] .result-card,
+[data-theme="dark"] .modal-box,
+[data-theme="dark"] .table-wrap,
+[data-theme="dark"] .info-card,
+[data-theme="dark"] .brand-chip,
+[data-theme="dark"] .conn-card,
+[data-theme="dark"] .pin-row,
+[data-theme="dark"] .footer {
+  background: var(--ev-surface) !important;
+  border-color: var(--ev-line) !important;
+  color: var(--ev-text) !important;
+}
+[data-theme="dark"] .nav a { color: var(--ev-text-soft) !important; }
+[data-theme="dark"] .nav a.active { color: var(--ev-primary) !important; background: var(--ev-primary-soft) !important; }
+[data-theme="dark"] .muted { color: var(--ev-muted) !important; }
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: var(--ev-surface-2) !important;
+  border-color: var(--ev-line-strong) !important;
+  color: var(--ev-text) !important;
+}
+[data-theme="dark"] .btn.ghost { color: var(--ev-text-soft) !important; border-color: var(--ev-line-strong) !important; background: transparent !important; }
+[data-theme="dark"] .db-table th { background: var(--ev-surface-2) !important; color: var(--ev-muted) !important; border-color: var(--ev-line) !important; }
+[data-theme="dark"] .db-table td { border-color: var(--ev-line) !important; color: var(--ev-text) !important; }
+[data-theme="dark"] .fchip { background: var(--ev-surface-2) !important; border-color: var(--ev-line) !important; color: var(--ev-text-soft) !important; }
+[data-theme="dark"] .fchip.active { background: var(--ev-primary-soft) !important; border-color: var(--ev-primary) !important; color: var(--ev-primary) !important; }
+[data-theme="dark"] .stepper .step { background: var(--ev-surface-2) !important; color: var(--ev-muted) !important; border-color: var(--ev-line) !important; }
+[data-theme="dark"] .stepper .step.active { background: var(--ev-primary-soft) !important; color: var(--ev-primary) !important; border-color: var(--ev-primary) !important; }
+[data-theme="dark"] .entry-box { background: var(--ev-surface) !important; border-color: var(--ev-line) !important; color: var(--ev-text) !important; }
+[data-theme="dark"] .hist-item { background: var(--ev-surface-2) !important; border-color: var(--ev-line) !important; }

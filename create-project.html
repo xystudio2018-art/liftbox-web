@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>创建项目 · 梯控部署一体台</title>
+<link rel="stylesheet" href="theme-tokens.css">
+<link rel="stylesheet" href="portal.css">
+<script src="theme.js"></script>
+<script src="portal-i18n.js?v=3"></script>
+</head>
+<body>
+
+<header class="ptop">
+  <div class="pbrand">
+    <div class="plogo">⌁</div>
+    <div>
+      <h1 data-pi18n="createTitle">1. 创建项目</h1>
+      <small data-pi18n="createSub">录入基础项目信息，自动带入前置调研、线束选型与蓝牙部署</small>
+    </div>
+  </div>
+  <nav class="pnav">
+    <a href="index.html" data-pi18n="navHome">总览</a>
+    <a href="create-project.html" class="active" data-pi18n="navCreate">创建项目</a>
+    <a href="survey.html" data-pi18n="navSurvey">前置调研</a>
+    <a href="connector/" data-pi18n="navConnector">线束选型</a>
+    <a href="ble/" data-pi18n="navBle">蓝牙部署</a>
+    <a href="guide.html" data-pi18n="navGuide">部署指引</a>
+  </nav>
+  <div class="pacct">
+    <select class="lang-pill" data-lang-select aria-label="Language"></select>
+    <button class="theme-toggle" type="button" data-theme-toggle>🌙 夜间</button>
+    <span id="pAcctLabel">未登录</span>
+    <button id="pBtnLogin" class="pbtn sm" type="button">登录</button>
+    <button id="pBtnLogout" class="pbtn ghost sm" type="button" hidden>退出</button>
+  </div>
+</header>
+
+<main class="pwrap">
+  <div id="needLoginBox" class="pwarn-box" hidden data-pi18n="needLoginCreate">
+    请先点击右上角「登录」输入邮箱或手机号，创建后的项目会自动同步到后续的前置调研、线束选型和蓝牙部署页面。
+  </div>
+
+  <section class="pcard">
+    <div class="pbetween" style="margin-bottom:8px">
+      <div>
+        <h2 id="formTitle">新建现场项目</h2>
+        <p class="phint" style="margin-bottom:0">填写项目基础档案后，将进入「2. 前置调研」补充现场勘测数据；联系人、电话、地址、品牌和楼层数会自动填充到后续页面。</p>
+      </div>
+      <div class="prow">
+        <select id="editProjSelect" style="padding:6px 10px;border-radius:8px;border:1px solid var(--ev-line-strong);background:var(--ev-surface);color:var(--ev-text);font-size:12px">
+          <option value="">+ 新建项目</option>
+        </select>
+      </div>
+    </div>
+
+    <form id="createProjForm">
+      <div class="pgrid2">
+        <div class="pfield">
+          <label for="svName">项目名称 *</label>
+          <input id="svName" placeholder="例如 XX大厦 1# 客梯" required>
+        </div>
+        <div class="pfield">
+          <label for="svBrandSelect">电梯品牌 *</label>
+          <select id="svBrandSelect" required>
+            <option value="">正在加载品牌列表…</option>
+          </select>
+          <input id="svBrandOther" placeholder="请输入其他电梯品牌名称" style="margin-top:6px" hidden>
+        </div>
+        <div class="pfield full">
+          <label for="svAddress">现场地址 *</label>
+          <input id="svAddress" placeholder="例如 深圳市南山区科技园 XX 路 XX 号" required>
+        </div>
+        <div class="pfield">
+          <label for="svFloorCount">电梯总层数（2–93）*</label>
+          <input id="svFloorCount" type="number" min="2" max="93" placeholder="例如 16" required>
+        </div>
+        <div class="pfield">
+          <label for="svPower">轿厢顶部是否可提供电源 *</label>
+          <select id="svPower" required>
+            <option value="yes">✅ 可提供电源（如 AC220V / DC24V）</option>
+            <option value="no">❌ 无法提供电源（需另行评估供电）</option>
+            <option value="unknown">❓ 暂不确定 / 待现场复核</option>
+          </select>
+        </div>
+        <div class="pfield full">
+          <label for="svPowerNote">供电说明 / 备注（电压、插座位置等）</label>
+          <input id="svPowerNote" placeholder="例如 轿顶检修盒有 AC220V 插座 / 仅 DC24V 照明电">
+        </div>
+        <div class="pfield">
+          <label for="svContactName">现场联系人 *</label>
+          <input id="svContactName" placeholder="例如 张工" required>
+        </div>
+        <div class="pfield">
+          <label for="svContactPhone">联系电话 *</label>
+          <input id="svContactPhone" placeholder="例如 13800138000" required>
+        </div>
+        <div class="pfield full">
+          <label for="svNote">补充备注</label>
+          <textarea id="svNote" placeholder="例如 电梯编号、维保单位、进场时间要求等"></textarea>
+        </div>
+      </div>
+
+      <div id="svMsg" class="perr" style="margin-top:10px"></div>
+
+      <div class="prow" style="margin-top:12px">
+        <button class="pbtn primary" type="submit" id="svSaveBtn" data-pi18n="createSave">💾 保存项目</button>
+        <button class="pbtn ok" type="button" id="svSaveAndNext" data-pi18n="createSaveNext">保存并进入前置调研 →</button>
+        <a class="pbtn ghost" href="index.html" data-pi18n="backHome">返回总览</a>
+      </div>
+    </form>
+  </section>
+</main>
+
+<div id="pLoginModal" class="pmodal" hidden>
+  <div class="pmodal-card">
+    <h2 style="margin:0 0 6px">登录账号</h2>
+    <p class="phint">输入邮箱或手机号即可登录，自动同步您的项目与数据。</p>
+    <form id="pLoginForm">
+      <div class="pfield">
+        <label for="pLoginInput">邮箱或手机号</label>
+        <input id="pLoginInput" placeholder="例如 name@company.com 或 13800138000" required>
+      </div>
+      <div id="pLoginErr" class="perr"></div>
+      <div class="prow" style="margin-top:10px">
+        <button class="pbtn primary" type="submit">登录 / 切换</button>
+        <button class="pbtn ghost" type="button" id="pLoginCancel">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="portal-core.js?v=3"></script>
+<script>
+(function () {
+  var P = window.ElevatorPortal;
+  var editingId = '';
+  var brandList = [];
+
+  async function loadBrands() {
+    try {
+      var res = await P.api('/api/brands');
+      brandList = (res && Array.isArray(res.brands)) ? res.brands.filter(function (b) { return b.enabled !== false; }) : [];
+    } catch (e) {
+      brandList = [];
+    }
+    var sel = document.getElementById('svBrandSelect');
+    sel.innerHTML = '<option value="">— 请选择电梯品牌 —</option>';
+    brandList.forEach(function (b) {
+      var opt = document.createElement('option');
+      opt.value = b.name;
+      opt.textContent = b.name;
+      sel.appendChild(opt);
+    });
+    var other = document.createElement('option');
+    other.value = '__other__';
+    other.textContent = '其他品牌（手动输入）';
+    sel.appendChild(other);
+  }
+
+  function setBrandValue(val) {
+    var sel = document.getElementById('svBrandSelect');
+    var oth = document.getElementById('svBrandOther');
+    if (!val) {
+      sel.value = '';
+      oth.hidden = true;
+      oth.value = '';
+      return;
+    }
+    var matched = brandList.find(function (b) { return b.name === val; }) ||
+      brandList.find(function (b) { return b.name.indexOf(val) >= 0; });
+    if (matched) {
+      sel.value = matched.name;
+      oth.hidden = true;
+      oth.value = '';
+    } else {
+      sel.value = '__other__';
+      oth.hidden = false;
+      oth.value = val;
+    }
+  }
+
+  function getBrandValue() {
+    var sel = document.getElementById('svBrandSelect');
+    var oth = document.getElementById('svBrandOther');
+    return sel.value === '__other__' ? oth.value.trim() : sel.value.trim();
+  }
+
+  document.getElementById('svBrandSelect').addEventListener('change', function () {
+    var oth = document.getElementById('svBrandOther');
+    oth.hidden = (this.value !== '__other__');
+    if (!oth.hidden) oth.focus();
+  });
+
+  function fillForm(p) {
+    document.getElementById('formTitle').textContent = p ? ('编辑项目信息：' + p.name) : '新建现场项目';
+    document.getElementById('svName').value = p ? (p.name || '') : '';
+    setBrandValue(p ? (p.elevatorBrand || '') : '');
+    document.getElementById('svAddress').value = p ? (p.address || p.site || '') : '';
+    document.getElementById('svFloorCount').value = (p && p.floorCount) ? p.floorCount : '';
+    document.getElementById('svPower').value = (p && p.carTopPower) ? p.carTopPower : 'yes';
+    document.getElementById('svPowerNote').value = p ? (p.carTopPowerNote || '') : '';
+    document.getElementById('svContactName').value = p ? (p.contactName || '') : '';
+    document.getElementById('svContactPhone').value = p ? (p.contactPhone || '') : '';
+    document.getElementById('svNote').value = p ? (p.note || '') : '';
+  }
+
+  function renderSelect() {
+    var sel = document.getElementById('editProjSelect');
+    sel.innerHTML = '<option value="">+ 新建项目</option>';
+    P.state.projects.forEach(function (p) {
+      var opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name + ' [' + (P.STATUS_LABEL[p.status] || p.status) + ']';
+      sel.appendChild(opt);
+    });
+    sel.value = editingId || '';
+  }
+
+  async function save(goSurveyAfter) {
+    var msg = document.getElementById('svMsg');
+    msg.className = 'perr';
+    msg.textContent = '';
+
+    if (!P.state.account) {
+      document.getElementById('pBtnLogin').click();
+      return;
+    }
+
+    var payload = {
+      name: document.getElementById('svName').value.trim(),
+      elevatorBrand: getBrandValue(),
+      address: document.getElementById('svAddress').value.trim(),
+      site: document.getElementById('svAddress').value.trim(),
+      floorCount: parseInt(document.getElementById('svFloorCount').value, 10) || 0,
+      carTopPower: document.getElementById('svPower').value,
+      carTopPowerNote: document.getElementById('svPowerNote').value.trim(),
+      contactName: document.getElementById('svContactName').value.trim(),
+      contactPhone: document.getElementById('svContactPhone').value.trim(),
+      note: document.getElementById('svNote').value.trim()
+    };
+
+    if (!payload.name || !payload.address || !payload.elevatorBrand || !payload.floorCount || !payload.contactName || !payload.contactPhone) {
+      msg.textContent = '请完整填写带 * 的必填项';
+      return;
+    }
+
+    try {
+      var res;
+      if (editingId) {
+        res = await P.api('/api/projects/' + encodeURIComponent(editingId), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } else {
+        payload.status = 'survey_pending';
+        res = await P.api('/api/projects', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
+
+      if (res && res.project) {
+        editingId = res.project.id;
+        P.selectProject(editingId);
+        await P.refresh();
+        renderSelect();
+        msg.className = 'pok';
+        msg.textContent = '✅ 项目已保存！下一步可前往「前置调研」采集更多现场数据。';
+        if (goSurveyAfter) {
+          location.href = 'survey.html?project=' + encodeURIComponent(editingId);
+        }
+      }
+    } catch (e) {
+      msg.textContent = '保存失败：' + (e.message || e);
+    }
+  }
+
+  document.getElementById('editProjSelect').addEventListener('change', function () {
+    editingId = this.value;
+    if (editingId) {
+      P.selectProject(editingId);
+      var p = P.state.projects.find(function (x) { return x.id === editingId; });
+      fillForm(p || null);
+    } else {
+      fillForm(null);
+    }
+  });
+
+  document.getElementById('createProjForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    save(false);
+  });
+  document.getElementById('svSaveAndNext').addEventListener('click', function () { save(true); });
+
+  function init() {
+    P.renderTopBar({ onAuthChange: init });
+    document.getElementById('needLoginBox').hidden = !!P.state.account;
+    var qp = new URLSearchParams(location.search).get('project');
+    var target = qp ? P.state.projects.find(function (x) { return x.id === qp; }) : null;
+    if (target) {
+      editingId = target.id;
+      fillForm(target);
+    } else {
+      editingId = '';
+      fillForm(null);
+    }
+    renderSelect();
+  }
+
+  P.renderTopBar({ onAuthChange: init });
+  Promise.all([P.refresh(), loadBrands()]).then(function () {
+    init();
+    if (!P.state.account) P.openLoginModal({ required: true, onLogin: init });
+  });
+})();
+</script>
+</body>
+</html>

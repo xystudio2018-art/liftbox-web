@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>管理总后台 · 梯控部署一体台</title>
+<link rel="stylesheet" href="theme-tokens.css">
+<link rel="stylesheet" href="portal.css">
+<script src="theme.js"></script>
+<script src="portal-i18n.js?v=4"></script>
+<style>
+  .adm-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .adm-tab { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--ev-line-strong); background: var(--ev-surface); color: var(--ev-text-soft); font-size: 13px; cursor: pointer; font-weight: 500; }
+  .adm-tab.active { background: var(--ev-primary); border-color: var(--ev-primary); color: #fff; }
+  .adm-kpi { padding: 14px 16px; border-radius: var(--ev-radius); background: var(--ev-surface); border: 1px solid var(--ev-line); }
+  .adm-kpi small { color: var(--ev-muted); font-size: 12px; display: block; }
+  .adm-kpi strong { font-size: 26px; line-height: 1.3; color: var(--ev-text); }
+  .adm-search { max-width: 280px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--ev-line-strong); background: var(--ev-surface); color: var(--ev-text); font-size: 13px; }
+  .adm-select { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--ev-line-strong); background: var(--ev-surface); color: var(--ev-text); font-size: 12px; }
+  .adm-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--ev-surface-2); color: var(--ev-text-soft); border: 1px solid var(--ev-line); }
+  .adm-pill.ok { background: var(--ev-ok-soft); color: var(--ev-ok-text); border-color: color-mix(in srgb, var(--ev-ok) 35%, transparent); }
+  .adm-pill.new { background: var(--ev-primary-soft); color: var(--ev-primary); border-color: color-mix(in srgb, var(--ev-primary) 35%, transparent); }
+  .adm-pill.super { background: var(--ev-warn-soft); color: var(--ev-warn-text); border-color: color-mix(in srgb, var(--ev-warn) 35%, transparent); }
+  .adm-empty { text-align: center; color: var(--ev-muted); padding: 20px; font-size: 13px; }
+  .adm-user-form { background: var(--ev-surface-2); border: 1px solid var(--ev-line); border-radius: var(--ev-radius); padding: 14px; margin-bottom: 14px; }
+  .adm-user-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .adm-modal { position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .adm-modal[hidden] { display: none; }
+  .adm-modal-box { width: 100%; max-width: 420px; background: var(--ev-surface); border: 1px solid var(--ev-line); border-radius: var(--ev-radius); padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .adm-modal-box.wide { max-width: 960px; max-height: 90vh; overflow-y: auto; padding: 22px; }
+  .adm-modal-box h2 { margin: 0 0 12px; font-size: 16px; }
+  .adm-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .adm-modal-x { background: none; border: none; color: var(--ev-muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 0 4px; }
+  .adm-msg { font-size: 12px; min-height: 16px; margin-top: 6px; }
+  .adm-pill.failed { background: var(--ev-danger-soft); color: var(--ev-danger-text); border-color: color-mix(in srgb, var(--ev-danger) 35%, transparent); }
+  .adm-pill.ship { background: var(--ev-primary-soft); color: var(--ev-primary); border-color: color-mix(in srgb, var(--ev-primary) 35%, transparent); }
+  .adm-pill.progress { background: var(--ev-warn-soft); color: var(--ev-warn-text); border-color: color-mix(in srgb, var(--ev-warn) 35%, transparent); }
+  .fac-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 860px) { .fac-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .fac-stat { padding: 12px 14px; border-radius: var(--ev-radius); background: var(--ev-surface-2); border: 1px solid var(--ev-line); }
+  .fac-stat small { display: block; color: var(--ev-muted); font-size: 12px; }
+  .fac-stat strong { font-size: 22px; }
+  .fac-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fac-filter button { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--ev-line-strong); background: var(--ev-surface); color: var(--ev-text-soft); font-size: 12px; cursor: pointer; }
+  .fac-filter button.active { background: var(--ev-primary); border-color: var(--ev-primary); color: #fff; }
+  .fac-section { margin-bottom: 16px; padding: 14px; border: 1px solid var(--ev-line); border-radius: var(--ev-radius); background: var(--ev-surface-2); }
+  .fac-section h3 { margin: 0 0 10px; font-size: 14px; }
+  .fac-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 14px; font-size: 12.5px; }
+  @media (max-width: 720px) { .fac-kv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .fac-kv span { color: var(--ev-muted); display: block; font-size: 11.5px; }
+  .fac-test-card { margin-bottom: 12px; padding: 12px; border: 1px solid var(--ev-line); border-radius: var(--ev-radius); background: var(--ev-surface); }
+  .fac-test-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .fac-steps { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .fac-steps th, .fac-steps td { padding: 6px 8px; border-bottom: 1px dashed var(--ev-line); text-align: left; vertical-align: top; }
+  .fac-steps th { color: var(--ev-muted); font-weight: 500; white-space: nowrap; }
+  .fac-steps tr:last-child td { border-bottom: none; }
+  .fac-json { margin-top: 8px; font-size: 12px; }
+  .fac-json pre { max-height: 240px; overflow: auto; background: var(--ev-surface-2); border: 1px solid var(--ev-line); border-radius: 8px; padding: 10px; font-size: 11.5px; white-space: pre-wrap; word-break: break-all; }
+  .fac-loglist { margin: 6px 0 0; padding-left: 18px; font-size: 12px; color: var(--ev-text-soft); }
+  .fac-loglist li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<header class="ptop">
+  <div class="pbrand">
+    <div class="plogo">⌁</div>
+    <div>
+      <h1 data-pi18n="admTitle">梯控管理总后台</h1>
+      <small data-pi18n="admSub">客户注册 · 项目进度 · 线束选型 · 设备绑定关系总览</small>
+    </div>
+  </div>
+  <nav class="pnav">
+    <a href="index.html" data-pi18n="admBackHome">返回前台总览</a>
+    <a href="connector/admin.html" data-pi18n="admGoConn">线束与品牌管理后台 →</a>
+  </nav>
+  <div class="pacct">
+    <select class="lang-pill" data-lang-select aria-label="Language"></select>
+    <button class="theme-toggle" type="button" data-theme-toggle>🌙 夜间</button>
+    <span id="admUserLabel" class="pbadge">未登录</span>
+    <button id="admBtnPwd" class="pbtn ghost sm" type="button" hidden data-pi18n="admBtnPwd">修改密码</button>
+    <button id="admBtnLogout" class="pbtn ghost sm" type="button" hidden>退出</button>
+  </div>
+</header>
+
+<main class="pwrap">
+  <!-- 登录卡片 -->
+  <section class="pcard" id="admLoginCard" style="max-width:440px;margin:48px auto">
+    <h2 data-pi18n="admLoginTitle">管理员登录</h2>
+    <p class="phint">与「线束选型管理后台」共享同一管理员账号密码（<code>admin_users</code>）。</p>
+    <form id="admLoginForm">
+      <div class="pfield" style="margin-bottom:10px">
+        <label for="admUser">用户名</label>
+        <input id="admUser" autocomplete="username" required placeholder="例如 superadmin">
+      </div>
+      <div class="pfield">
+        <label for="admPass">密码</label>
+        <input id="admPass" type="password" autocomplete="current-password" required>
+      </div>
+      <div id="admLoginErr" class="perr"></div>
+      <button class="pbtn primary" type="submit" style="width:100%;margin-top:8px" data-pi18n="admLoginBtn">登录管理总后台</button>
+    </form>
+  </section>
+
+  <!-- 主看板 -->
+  <div id="admMain" hidden>
+    <section class="pgrid4" style="margin-bottom:16px">
+      <div class="adm-kpi"><small>注册客户账号</small><strong id="kpiCustomers">0</strong></div>
+      <div class="adm-kpi"><small>全部项目数</small><strong id="kpiProjects">0</strong></div>
+      <div class="adm-kpi"><small>已绑定设备</small><strong id="kpiDevices">0</strong></div>
+      <div class="adm-kpi"><small>已完成交付 / 选型报告</small><strong id="kpiDone">0 / 0</strong></div>
+    </section>
+
+    <div class="pbetween" style="margin-bottom:10px">
+      <div class="adm-tabs" id="admTabs" style="margin-bottom:0">
+        <button class="adm-tab active" data-tab="projects" type="button" data-pi18n="admTabProjects">项目与绑定关系</button>
+        <button class="adm-tab" data-tab="customers" type="button" data-pi18n="admTabCustomers">注册客户</button>
+        <button class="adm-tab" data-tab="devices" type="button" data-pi18n="admTabDevices">已绑定设备</button>
+        <button class="adm-tab" data-tab="reports" type="button" data-pi18n="admTabReports">线束报告关联</button>
+        <button class="adm-tab" data-tab="factory" type="button" data-pi18n="admTabFactory">梯控库 · 工厂测试</button>
+        <button class="adm-tab" data-tab="visits" type="button" data-pi18n="admTabVisits">访问记录</button>
+        <button class="adm-tab" data-tab="progress" type="button" data-pi18n="admTabProgress">用户进度</button>
+        <button class="adm-tab" data-tab="users" id="admTabUsers" type="button" hidden data-pi18n="admTabUsers">账号管理（超管）</button>
+      </div>
+      <div class="prow">
+        <input id="admSearch" class="adm-search" data-pi18n-ph="admSearchPh" placeholder="搜索项目/客户/设备/品牌…">
+        <button id="admRefresh" class="pbtn sm" type="button" data-pi18n="admRefresh">↻ 刷新</button>
+      </div>
+    </div>
+
+    <section class="pcard" id="tab-projects">
+      <div class="ptable-wrap">
+        <table class="ptable">
+          <thead>
+            <tr>
+              <th>项目 / 地址 / 联系人</th>
+              <th>客户账号</th>
+              <th>品牌 / 层数 / 电源</th>
+              <th>绑定设备</th>
+              <th>部署 / 呼梯 / 报告</th>
+              <th>当前状态 &amp; 绑定操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbProjects"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="pcard" id="tab-customers" hidden>
+      <div class="ptable-wrap">
+        <table class="ptable">
+          <thead>
+            <tr>
+              <th>客户账号（邮箱/手机）</th>
+              <th>注册时间</th>
+              <th>最近活跃</th>
+              <th>关联项目数</th>
+              <th>选型报告数</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbCustomers"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="pcard" id="tab-devices" hidden>
+      <div class="ptable-wrap">
+        <table class="ptable">
+          <thead>
+            <tr>
+              <th>设备 ID / BLE 名称</th>
+              <th>固件版本</th>
+              <th>所属项目</th>
+              <th>所属客户</th>
+              <th>首连时间 / 最近连接</th>
+              <th>部署进度</th>
+            </tr>
+          </thead>
+          <tbody id="tbDevices"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="pcard" id="tab-reports" hidden>
+      <div class="ptable-wrap">
+        <table class="ptable">
+          <thead>
+            <tr>
+              <th>报告 ID</th>
+              <th>客户账号</th>
+              <th>关联项目 ID</th>
+              <th>品牌 / 连接器</th>
+              <th>选型结果</th>
+              <th>状态 / 时间</th>
+            </tr>
+          </thead>
+          <tbody id="tbReports"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="pcard" id="tab-factory" hidden>
+      <div class="pbetween" style="margin-bottom:10px">
+        <div>
+          <h2>梯控库 · 工厂测试与发货追溯</h2>
+          <p class="phint" style="margin-bottom:0">查看所有进入过工厂检测的梯控（含合格待发、测试失败、未完成、已发货与返厂设备）；点击「查看详情」可追溯某个梯控的历次工厂测试数据、配网/网络诊断、机器人SN、用户绑定、项目地址与部署记录。</p>
+        </div>
+        <div class="prow">
+          <button class="pbtn primary sm" type="button" id="facGoPage">🏭 打开工厂检测台 →</button>
+          <button class="pbtn sm" type="button" id="facRefresh">↻ 刷新梯控库</button>
+        </div>
+      </div>
+      <div class="fac-stats" id="facStats">
+        <div class="fac-stat"><small>历史梯控总数</small><strong id="facTotal">0</strong></div>
+        <div class="fac-stat"><small>已完成测试（合格待发）</small><strong id="facPassed" style="color:var(--ev-ok-text)">0</strong></div>
+        <div class="fac-stat"><small>测试失败</small><strong id="facFailed" style="color:var(--ev-danger-text)">0</strong></div>
+        <div class="fac-stat"><small>已连接 / 进度未完成</small><strong id="facProgress" style="color:var(--ev-warn-text)">0</strong></div>
+        <div class="fac-stat"><small>已发货</small><strong id="facShipped" style="color:var(--ev-primary)">0</strong></div>
+        <div class="fac-stat"><small>返厂 / 退货设备</small><strong id="facReturned" style="color:var(--ev-danger-text)">0</strong></div>
+      </div>
+      <div class="prow" style="margin-bottom:10px;justify-content:space-between">
+        <div class="fac-filter" id="facFilter">
+          <button class="active" type="button" data-ffilter="all">全部</button>
+          <button type="button" data-ffilter="passed">合格待发</button>
+          <button type="button" data-ffilter="failed">测试失败</button>
+          <button type="button" data-ffilter="in_progress">未完成</button>
+          <button type="button" data-ffilter="shipped">已发货</button>
+          <button type="button" data-ffilter="returned">返厂重测</button>
+        </div>
+        <input id="facSearch" class="adm-search" placeholder="搜索梯控SN / BLE / 项目 / 客户 / 机器人SN / 操作员">
+      </div>
+      <div class="ptable-wrap">
+        <table class="ptable">
+          <thead>
+            <tr>
+              <th>设备 SN / BLE 名称 / 固件</th>
+              <th>当前状态</th>
+              <th>工厂测试（次数 / 最近 / 操作员）</th>
+              <th>发货与机器人 SN</th>
+              <th>项目绑定 / 客户</th>
+              <th>项目地址 / 项目状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbFactory"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="pcard" id="tab-visits" hidden>
+      <div class="pbetween" style="margin-bottom:10px">
+        <div>
+          <h2>访问记录（IP / 时间）</h2>
+          <p class="phint" style="margin-bottom:0">页面访问的 IP 与时间（同 IP 同路径 5 分钟内不重复记录）。</p>
+        </div>
+        <button class="pbtn sm" id="visitRefreshBtn" type="button">刷新</button>
+      </div>
+      <div id="visitList"></div>
+    </section>
+
+    <section class="pcard" id="tab-progress" hidden>
+      <div class="pbetween" style="margin-bottom:10px">
+        <div>
+          <h2>用户进度（填写到哪一步 / 是否提交）</h2>
+          <p class="phint" style="margin-bottom:0">来自用户账号的草稿：显示每个用户最后活动时间、进行到哪一步、是否已提交。</p>
+        </div>
+        <button class="pbtn sm" id="progressRefreshBtn" type="button">刷新</button>
+      </div>
+      <div id="progressList"></div>
+    </section>
+
+    <section class="pcard" id="tab-users" hidden>
+      <h2>账号管理（仅超级管理员可注册新账号）</h2>
+      <p class="phint">密码均采用 PBKDF2 加盐哈希存储，不保存明文。普通管理员仅可维护项目、报告、访问记录与用户进度，无法注册或删除管理员账号。</p>
+      <form class="adm-user-form" id="regForm" autocomplete="off">
+        <h3 style="margin:0 0 10px">注册新管理员账号</h3>
+        <div class="adm-user-grid">
+          <div class="pfield"><label for="regUser">用户名（3–32位英文/数字）</label><input type="text" id="regUser" required placeholder="如 tech_01"></div>
+          <div class="pfield"><label for="regDisplay">显示名称</label><input type="text" id="regDisplay" placeholder="如 张工"></div>
+          <div class="pfield"><label for="regRole">角色权限</label>
+            <select id="regRole">
+              <option value="admin">普通管理员</option>
+              <option value="superadmin">超级管理员</option>
+            </select>
+          </div>
+          <div class="pfield"><label for="regPass">初始密码（至少 8 位）</label><input type="password" id="regPass" required placeholder="至少 8 位"></div>
+        </div>
+        <div class="prow" style="margin-top:10px">
+          <button type="submit" class="pbtn sm primary" id="regSubmit">创建账号</button>
+          <span id="regMsg" class="adm-msg"></span>
+        </div>
+      </form>
+      <div id="userList"></div>
+    </section>
+  </div>
+</main>
+
+<!-- 修改密码弹窗 -->
+<div class="adm-modal" id="pwdModal" hidden>
+  <div class="adm-modal-box">
+    <div class="adm-modal-head">
+      <h2 style="margin:0">修改当前账号密码</h2>
+      <button class="adm-modal-x" id="pwdClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <form id="pwdForm">
+      <div class="pfield" style="margin-bottom:10px"><label for="oldPwd">原密码</label><input type="password" id="oldPwd" required autocomplete="current-password"></div>
+      <div class="pfield" style="margin-bottom:10px"><label for="newPwd">新密码（至少 8 位）</label><input type="password" id="newPwd" required autocomplete="new-password"></div>
+      <div class="pfield" style="margin-bottom:10px"><label for="newPwd2">确认新密码</label><input type="password" id="newPwd2" required autocomplete="new-password"></div>
+      <div id="pwdMsg" class="adm-msg"></div>
+      <button type="submit" class="pbtn primary" style="width:100%;margin-top:6px">确认修改</button>
+    </form>
+  </div>
+</div>
+
+<!-- 梯控详情弹窗（工厂测试 + 发货 + 用户绑定 + 部署追溯） -->
+<div class="adm-modal" id="facModal" hidden>
+  <div class="adm-modal-box wide">
+    <div class="adm-modal-head">
+      <h2 style="margin:0" id="facModalTitle">梯控追溯详情</h2>
+      <button class="adm-modal-x" id="facModalClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="facModalBody"></div>
+  </div>
+</div>
+
+<!-- 单独解绑设备时的项目状态确认弹窗 -->
+<div class="adm-modal" id="unbindModal" hidden>
+  <div class="adm-modal-box">
+    <div class="adm-modal-head">
+      <h2 style="margin:0">单独解绑设备 · 请确认项目状态</h2>
+      <button class="adm-modal-x" id="unbindModalClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <p style="font-size:13px;line-height:1.6;margin:0 0 12px;color:var(--ev-warn-text)">
+      ⚠️ 该项目将被<strong>单独解绑</strong>而非换绑。请确认后续项目状态：
+      「换机中」表示等待新梯控替换；「撤销」表示项目终止；「线束完成」表示可直接重新发货。
+    </p>
+    <div class="adm-user-grid">
+      <div>
+        <label style="display:block;font-size:12px;color:var(--ev-muted);margin-bottom:4px">项目</label>
+        <strong id="unbindProjectName">—</strong>
+      </div>
+      <div>
+        <label for="unbindNextStatus" style="display:block;font-size:12px;color:var(--ev-muted);margin-bottom:4px">解绑后项目状态</label>
+        <select id="unbindNextStatus" class="adm-select" style="width:100%">
+          <option value="swapping">换机中（等待替换梯控）</option>
+          <option value="cancelled">撤销（项目终止）</option>
+          <option value="harness_done">线束完成（可重新发货）</option>
+          <option value="shipped">保持已发货（仅解除绑定）</option>
+        </select>
+      </div>
+    </div>
+    <div class="adm-msg" id="unbindMsg"></div>
+    <div class="prow" style="justify-content:flex-end;gap:8px;margin-top:12px">
+      <button class="pbtn sm" id="unbindCancelBtn" type="button">取消</button>
+      <button class="pbtn primary sm" id="unbindConfirmBtn" type="button">确认解绑并更新状态</button>
+    </div>
+  </div>
+</div>
+
+<!-- 总后台办理退货返厂弹窗 -->
+<div class="adm-modal" id="facReturnModal" hidden>
+  <div class="adm-modal-box">
+    <div class="adm-modal-head">
+      <h2 style="margin:0">退货 / 返厂处理</h2>
+      <button class="adm-modal-x" id="facReturnClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <p style="font-size:13px;line-height:1.6;margin:0 0 12px;color:var(--ev-warn-text)">
+      ⚠️ 将梯控 <strong class="pmono" id="facReturnDevice">—</strong> 作为退货机处理：自动解绑全部关联项目、归档原发货记录、重建待测检测记录；相关项目状态置为「换机中」，请稍后确认改为「撤销」或「线束完成」。
+    </p>
+    <div class="adm-user-grid">
+      <div>
+        <label for="facReturnReason" style="display:block;font-size:12px;color:var(--ev-muted);margin-bottom:4px">退货 / 返厂原因</label>
+        <select id="facReturnReason" class="adm-select" style="width:100%">
+          <option>客户退货返厂</option><option>质量问题返厂</option><option>发错货退回</option>
+          <option>现场未使用退回</option><option>其他</option>
+        </select>
+      </div>
+      <div>
+        <label for="facReturnNote" style="display:block;font-size:12px;color:var(--ev-muted);margin-bottom:4px">备注（选填）</label>
+        <input id="facReturnNote" placeholder="如：客户退回更换设备">
+      </div>
+    </div>
+    <div class="adm-msg" id="facReturnMsg"></div>
+    <div class="prow" style="justify-content:flex-end;gap:8px;margin-top:12px">
+      <button class="pbtn sm" id="facReturnCancel" type="button">取消</button>
+      <button class="pbtn primary sm" id="facReturnConfirm" type="button">确认退货并解绑</button>
+    </div>
+  </div>
+</div>
+
+<!-- 绑定 / 换绑设备：只需输入 15 位 IMEI -->
+<div class="adm-modal" id="bindModal" hidden>
+  <div class="adm-modal-box">
+    <div class="adm-modal-head">
+      <h2 style="margin:0" id="bindModalTitle">绑定 / 换绑设备</h2>
+      <button class="adm-modal-x" id="bindModalClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <p style="font-size:12.5px;line-height:1.6;margin:0 0 12px;color:var(--ev-muted)">
+      只需输入设备 <strong>15 位纯数字 IMEI</strong>；设备 SN 即 IMEI，蓝牙广播名称自动按「固定前缀 + IMEI 后 4 位」生成，无需另外填写。
+    </p>
+    <label for="bindImei" style="display:block;font-size:12px;color:var(--ev-muted);margin-bottom:4px">设备 IMEI（15 位）</label>
+    <input id="bindImei" class="adm-search" style="width:100%;font-family:monospace;letter-spacing:1px" maxlength="17" placeholder="如 862419072200461" autocomplete="off">
+    <div id="bindDerived" style="margin-top:8px;font-size:12px;color:var(--ev-muted)">
+      蓝牙名称预览：<strong class="pmono" id="bindBlePreview">—</strong>
+    </div>
+    <div class="adm-msg" id="bindMsg"></div>
+    <div class="prow" style="justify-content:flex-end;gap:8px;margin-top:12px">
+      <button class="pbtn sm" id="bindCancelBtn" type="button">取消</button>
+      <button class="pbtn primary sm" id="bindConfirmBtn" type="button">确认绑定 / 换绑</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var STATUS_OPTS = [
+    ['survey_pending', '待调研'],
+    ['survey_done', '已调研'],
+    ['harness_pending', '待选型'],
+    ['harness_done', '线束完成'],
+    ['shipped', '工厂已发货'],
+    ['ble_bound', '已绑设备'],
+    ['deploying', '部署测试中'],
+    ['completed', '已完成'],
+    ['swapping', '换机中'],
+    ['cancelled', '撤销']
+  ];
+  var STATUS_MAP = {};
+  STATUS_OPTS.forEach(function (x) { STATUS_MAP[x[0]] = x[1]; });
+  var POWER_MAP = { yes: '有电源', no: '无电源', unknown: '待确认' };
+  var data = { projects: [], customers: [], devices: [], reports: [] };
+  var state = { user: null, users: [], visits: [], visitTotal: 0, progress: [], factory: null, facFilter: 'all' };
+  var activeTab = 'projects';
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function fmt(ts) {
+    if (!ts) return '—';
+    try { return new Date(ts).toLocaleString(); } catch (e) { return ts; }
+  }
+  async function api(path, opts) {
+    var r = await fetch(path, Object.assign({ credentials: 'include' }, opts || {}));
+    var d = null;
+    try { d = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error((d && d.error) ? d.error : ('HTTP ' + r.status));
+    return d;
+  }
+
+  function render() {
+    var q = (document.getElementById('admSearch').value || '').trim().toLowerCase();
+    var match = function (s) { return !q || String(s || '').toLowerCase().indexOf(q) >= 0; };
+
+    var projs = data.projects.filter(function (p) {
+      return match(p.name) || match(p.address) || match(p.userAccount) || match(p.elevatorBrand) || match(p.contactName) || match(p.contactPhone) || match(p.device && (p.device.deviceId + ' ' + p.device.bleName));
+    });
+    document.getElementById('tbProjects').innerHTML = projs.length ? projs.map(function (p) {
+      var dep = p.deployment || {};
+      var ct = dep.callTest || { ok: [], fail: [], skip: [] };
+      var devStr = (p.device && p.device.deviceId)
+        ? ('<span class="pmono">' + esc(p.device.bleName || p.device.deviceId) + '</span>' +
+           (p.device.fwVersion ? '<br><small style="color:var(--ev-muted)">v' + esc(p.device.fwVersion) + '</small>' : ''))
+        : '<span style="color:var(--ev-muted)">未绑定</span>';
+      var opts = STATUS_OPTS.map(function (x) {
+        return '<option value="' + x[0] + '"' + (p.status === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
+      }).join('');
+      return '<tr>' +
+        '<td><strong>' + esc(p.name) + '</strong><br><small style="color:var(--ev-muted)">' + esc(p.address || '—') +
+          (p.contactName ? (' · ' + esc(p.contactName)) : '') + (p.contactPhone ? (' ' + esc(p.contactPhone)) : '') + '</small></td>' +
+        '<td class="pmono">' + esc(p.userAccount) + '</td>' +
+        '<td>' + esc(p.elevatorBrand || '—') + ' / ' + (p.floorCount || '—') + '层<br><small style="color:var(--ev-muted)">' + esc(POWER_MAP[p.carTopPower] || '待确认') + '</small></td>' +
+        '<td>' + devStr + '</td>' +
+        '<td>已录 ' + (dep.configuredFloors || 0) + '/' + (dep.floorTop || p.floorCount || 0) + ' 层<br>' +
+          '<small style="color:var(--ev-muted)">呼梯 ' + (ct.ok || []).length + '✓/' + (ct.fail || []).length + '✗ · 报告 ' + (p.reportCount || 0) + ' 份</small></td>' +
+        '<td><select class="adm-select" data-proj-status="' + esc(p.id) + '">' + opts + '</select>' +
+          '<div class="prow" style="margin-top:6px;gap:4px">' +
+            ((p.device && p.device.deviceId)
+              ? '<button class="pbtn ghost sm" style="padding:2px 7px;font-size:11px" data-unbind-proj="' + esc(p.id) + '">解绑设备</button>'
+              : '') +
+            '<button class="pbtn ghost sm" style="padding:2px 7px;font-size:11px" data-bind-proj="' + esc(p.id) + '" data-proj-name="' + esc(p.name) + '">' + ((p.device && p.device.deviceId) ? '换绑' : '绑设备') + '</button>' +
+            '<button class="pbtn ghost sm" style="padding:2px 7px;font-size:11px" data-reassign-proj="' + esc(p.id) + '" data-cur-user="' + esc(p.userAccount) + '">换客户</button>' +
+            '<button class="pbtn ghost sm" style="padding:2px 7px;font-size:11px;color:var(--ev-danger-text)" data-del-proj="' + esc(p.id) + '" data-proj-name="' + esc(p.name) + '">删除</button>' +
+          '</div></td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="6" class="adm-empty">暂无匹配项目</td></tr>';
+
+    document.querySelectorAll('select[data-proj-status]').forEach(function (sel) {
+      sel.addEventListener('change', async function () {
+        try {
+          await api('/api/admin/projects/' + encodeURIComponent(sel.dataset.projStatus), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: sel.value })
+          });
+          await loadOverview();
+        } catch (e) {
+          alert('更新失败: ' + e.message);
+        }
+      });
+    });
+
+    document.querySelectorAll('button[data-bind-proj]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openBindModal(btn.dataset.bindProj, btn.dataset.projName, btn.textContent.trim() === '换绑');
+      });
+    });
+
+    document.querySelectorAll('button[data-reassign-proj]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        var nextUser = prompt('请输入新的归属客户账号（邮箱或手机号）：', btn.dataset.curUser || '');
+        if (!nextUser || !nextUser.trim() || nextUser.trim() === btn.dataset.curUser) return;
+        try {
+          await api('/api/admin/projects/' + encodeURIComponent(btn.dataset.reassignProj) + '/reassign-user', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userAccount: nextUser.trim() })
+          });
+          await loadOverview();
+        } catch (e) { alert('变更客户失败: ' + e.message); }
+      });
+    });
+
+    var custs = data.customers.filter(function (c) { return match(c.identifier); });
+    document.getElementById('tbCustomers').innerHTML = custs.length ? custs.map(function (c) {
+      return '<tr><td class="pmono">' + esc(c.identifier) + '</td><td>' + fmt(c.createdAt) + '</td><td>' + fmt(c.updatedAt) + '</td>' +
+        '<td>' + c.projectCount + '</td><td>' + c.reportCount + '</td>' +
+        '<td><button class="pbtn ghost sm" style="padding:2px 7px;font-size:11px;color:var(--ev-danger-text)" data-del-cust="' + esc(c.id) + '" data-cust-idn="' + esc(c.identifier) + '">删除</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="adm-empty">暂无客户</td></tr>';
+
+    var devs = data.devices.filter(function (d) { return match(d.deviceId) || match(d.bleName) || match(d.projectName) || match(d.userAccount); });
+    document.getElementById('tbDevices').innerHTML = devs.length ? devs.map(function (d) {
+      return '<tr><td class="pmono">' + esc(d.deviceId) + (d.bleName ? '<br><small style="color:var(--ev-muted)">' + esc(d.bleName) + '</small>' : '') + '</td>' +
+        '<td class="pmono">' + esc(d.fwVersion || '—') + '</td>' +
+        '<td>' + esc(d.projectName) + ' <span class="pstatus" data-st="' + esc(d.projectStatus) + '">' + esc(STATUS_MAP[d.projectStatus] || d.projectStatus) + '</span></td>' +
+        '<td class="pmono">' + esc(d.userAccount) + '</td>' +
+        '<td><small>首连: ' + fmt(d.firstConnectedAt) + '<br>最近: ' + fmt(d.lastConnectedAt) + '</small></td>' +
+        '<td>' + d.configuredFloors + ' / ' + d.floorTop + ' 层 <button class="pbtn ghost sm" style="padding:2px 7px;font-size:11px;margin-left:6px" data-unbind-proj="' + esc(d.projectId) + '">解绑</button></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="adm-empty">暂无已绑定设备</td></tr>';
+
+    var reps = data.reports.filter(function (r) { return match(r.id) || match(r.userAccount) || match(r.brand) || match(r.connectorName) || match(r.projectId); });
+    document.getElementById('tbReports').innerHTML = reps.length ? reps.map(function (r) {
+      return '<tr><td class="pmono">' + esc(r.id) + '</td><td class="pmono">' + esc(r.userAccount || '—') + '</td>' +
+        '<td class="pmono">' + esc(r.projectId || '未关联项目') + '</td>' +
+        '<td>' + esc(r.brand || '—') + ' / ' + esc(r.connectorName || '—') + '</td>' +
+        '<td class="pmono">' + esc(r.selectedHarness || '—') + '</td>' +
+        '<td>' + esc(r.status) + '<br><small style="color:var(--ev-muted)">' + fmt(r.createdAt) + '</small></td></tr>';
+    }).join('') : '<tr><td colspan="6" class="adm-empty">暂无选型报告</td></tr>';
+
+    document.querySelectorAll('button[data-del-cust]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        if (!confirm('确定删除客户账号「' + btn.dataset.custIdn + '」吗？\n\n若该客户名下仍有项目，系统会提示先转移或删除项目。')) return;
+        try {
+          await api('/api/admin/customers/' + encodeURIComponent(btn.dataset.delCust), { method: 'DELETE' });
+          await loadOverview();
+        } catch (e) { alert('删除失败: ' + e.message); }
+      });
+    });
+
+    document.querySelectorAll('button[data-del-proj]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        if (!confirm('确定删除项目「' + btn.dataset.projName + '」吗？\n\n此操作不可撤销（关联的选型报告记录会保留，但项目绑定关系将被删除）。')) return;
+        try {
+          await api('/api/admin/projects/' + encodeURIComponent(btn.dataset.delProj), { method: 'DELETE' });
+          await loadOverview();
+        } catch (e) { alert('删除失败: ' + e.message); }
+      });
+    });
+
+    document.querySelectorAll('button[data-unbind-proj]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var projId = btn.dataset.unbindProj;
+        var p = data.projects.find(function (x) { return x.id === projId; });
+        document.getElementById('unbindProjectName').textContent = (p ? p.name + '（' + (STATUS_MAP[p.status] || p.status) + '）' : projId);
+        document.getElementById('unbindNextStatus').value = 'swapping';
+        document.getElementById('unbindMsg').textContent = '';
+        document.getElementById('unbindModal').dataset.projId = projId;
+        document.getElementById('unbindModal').hidden = false;
+      });
+    });
+  }
+
+  /* ===== 单独解绑：提醒管理员确认项目状态 ===== */
+  (function () {
+    var modal = document.getElementById('unbindModal');
+    function closeUnbindModal() { modal.hidden = true; }
+    document.getElementById('unbindModalClose').addEventListener('click', closeUnbindModal);
+    document.getElementById('unbindCancelBtn').addEventListener('click', closeUnbindModal);
+    modal.addEventListener('click', function (e) { if (e.target === modal) closeUnbindModal(); });
+    document.getElementById('unbindConfirmBtn').addEventListener('click', async function () {
+      var projId = modal.dataset.projId;
+      if (!projId) return;
+      var btn = document.getElementById('unbindConfirmBtn');
+      var nextStatus = document.getElementById('unbindNextStatus').value;
+      btn.disabled = true; btn.textContent = '解绑中…';
+      try {
+        var res = await api('/api/admin/projects/' + encodeURIComponent(projId) + '/device', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'unbind', status: nextStatus })
+        });
+        closeUnbindModal();
+        await loadOverview();
+        alert('✅ 设备已单独解绑。\n\n' + (res.notice || '') +
+          '\n\n提示：如需安排换机发货，请在项目列表中把状态改为「线束完成」。');
+      } catch (e) {
+        document.getElementById('unbindMsg').textContent = '解绑失败：' + e.message;
+      } finally {
+        btn.disabled = false; btn.textContent = '确认解绑并更新状态';
+      }
+    });
+  })();
+
+  /* ===== 总后台办理退货返厂 ===== */
+  function openFacReturnModal(deviceId) {
+    var modal = document.getElementById('facReturnModal');
+    modal.dataset.deviceId = deviceId;
+    document.getElementById('facReturnDevice').textContent = deviceId;
+    document.getElementById('facReturnMsg').textContent = '';
+    modal.hidden = false;
+  }
+  (function () {
+    var modal = document.getElementById('facReturnModal');
+    function close() { modal.hidden = true; }
+    document.getElementById('facReturnClose').addEventListener('click', close);
+    document.getElementById('facReturnCancel').addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    document.getElementById('facReturnConfirm').addEventListener('click', async function () {
+      var btn = document.getElementById('facReturnConfirm');
+      btn.disabled = true; btn.textContent = '处理中…';
+      try {
+        var res = await api('/api/factory/returns', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            deviceId: modal.dataset.deviceId,
+            reason: document.getElementById('facReturnReason').value,
+            note: document.getElementById('facReturnNote').value.trim(),
+            source: 'admin'
+          })
+        });
+        close();
+        await loadFactory();
+        alert('✅ 退货返厂处理完成：\n\n' + res.message);
+      } catch (e) {
+        document.getElementById('facReturnMsg').textContent = '处理失败：' + e.message;
+      } finally {
+        btn.disabled = false; btn.textContent = '确认退货并解绑';
+      }
+    });
+  })();
+
+  /* ===== 绑定 / 换绑：仅输入 15 位 IMEI，自动推导 SN 与 BLE 名称 ===== */
+  var IMEI_LEN = 15;
+  var BLE_PREFIX = 'ELEVATOR_CONFIG_';
+  function openBindModal(projId, projName, isRebind) {
+    var modal = document.getElementById('bindModal');
+    modal.dataset.projId = projId;
+    modal.dataset.projName = projName;
+    document.getElementById('bindModalTitle').textContent = (isRebind ? '换绑' : '绑定') + '设备 · ' + projName;
+    document.getElementById('bindImei').value = '';
+    document.getElementById('bindBlePreview').textContent = '—';
+    document.getElementById('bindMsg').textContent = '';
+    document.getElementById('bindConfirmBtn').disabled = false;
+    modal.hidden = false;
+    setTimeout(function () { document.getElementById('bindImei').focus(); }, 30);
+  }
+  (function () {
+    var modal = document.getElementById('bindModal');
+    var input = document.getElementById('bindImei');
+    var msg = document.getElementById('bindMsg');
+    var confirmBtn = document.getElementById('bindConfirmBtn');
+    function close() { modal.hidden = true; }
+    document.getElementById('bindModalClose').addEventListener('click', close);
+    document.getElementById('bindCancelBtn').addEventListener('click', close);
+    modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+    input.addEventListener('input', function () {
+      var v = input.value.trim().replace(/[\s-]/g, '');
+      if (/^\d{15}$/.test(v)) {
+        document.getElementById('bindBlePreview').textContent = BLE_PREFIX + v.slice(-4);
+        msg.textContent = '';
+        msg.style.color = '';
+      } else {
+        document.getElementById('bindBlePreview').textContent = '—';
+        if (v.length) {
+          msg.textContent = 'IMEI 需为 ' + IMEI_LEN + ' 位纯数字（当前 ' + v.replace(/\D/g, '').length + ' 位）';
+          msg.style.color = 'var(--ev-danger-text)';
+        } else { msg.textContent = ''; }
+      }
+    });
+    confirmBtn.addEventListener('click', async function () {
+      var imei = input.value.trim().replace(/[\s-]/g, '');
+      if (!/^\d{15}$/.test(imei)) {
+        msg.textContent = 'IMEI 位数不正确：请输入 ' + IMEI_LEN + ' 位纯数字';
+        msg.style.color = 'var(--ev-danger-text)';
+        return;
+      }
+      var url = '/api/admin/projects/' + encodeURIComponent(modal.dataset.projId) + '/device';
+      var payload = { action: 'bind', imei: imei };
+      confirmBtn.disabled = true; confirmBtn.textContent = '处理中…';
+      async function submit(force) {
+        var body = Object.assign({}, payload);
+        if (force) body.force = true;
+        return api(url, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+      }
+      try {
+        var res = await submit(false);
+        close();
+        await loadOverview();
+        alert('✅ 绑定成功：\nIMEI ' + imei + '\nBLE 名称 ' + (res.project.device ? res.project.device.bleName : (BLE_PREFIX + imei.slice(-4))));
+      } catch (e) {
+        if (e.code === 'DEVICE_BOUND_ELSEWHERE' || /已绑定到项目/.test(e.message || '')) {
+          if (confirm(e.message + '\n\n是否强制从原项目解绑并改绑到「' + modal.dataset.projName + '」？')) {
+            try {
+              var res2 = await submit(true);
+              close();
+              await loadOverview();
+              alert('✅ 强制换绑成功：\nIMEI ' + imei + '\nBLE 名称 ' + (res2.project.device ? res2.project.device.bleName : (BLE_PREFIX + imei.slice(-4))));
+            } catch (e2) {
+              msg.textContent = '强制换绑失败：' + e2.message;
+              msg.style.color = 'var(--ev-danger-text)';
+            }
+          }
+        } else {
+          msg.textContent = '绑定失败：' + e.message;
+          msg.style.color = 'var(--ev-danger-text)';
+        }
+      } finally {
+        confirmBtn.disabled = false; confirmBtn.textContent = '确认绑定 / 换绑';
+      }
+    });
+  })();
+
+  /* ===== 访问记录 ===== */
+  async function loadVisits() {
+    var box = document.getElementById('visitList');
+    if (box) box.innerHTML = '<div class="adm-empty">加载中…</div>';
+    try {
+      var res = await api('/api/visits');
+      state.visits = res.visits || [];
+      state.visitTotal = res.total || 0;
+      renderVisits();
+    } catch (e) {
+      if (box) box.innerHTML = '<div class="adm-empty">加载失败：' + esc(e.message) + '</div>';
+    }
+  }
+  function renderVisits() {
+    var box = document.getElementById('visitList');
+    if (!box) return;
+    var list = state.visits || [];
+    if (!list.length) { box.innerHTML = '<div class="adm-empty">暂无访问记录</div>'; return; }
+    box.innerHTML = '<div style="margin-bottom:8px;font-size:12px;color:var(--ev-muted)">共 ' + state.visitTotal + ' 条（显示最近 ' + list.length + ' 条）</div>' +
+      '<div class="ptable-wrap"><table class="ptable"><thead><tr><th>时间</th><th>IP</th><th>国家/地区</th><th>页面</th><th>来源</th><th>设备</th></tr></thead><tbody>' +
+      list.map(function (v) {
+        return '<tr>' +
+          '<td>' + esc(fmt(v.created_at)) + '</td>' +
+          '<td class="pmono">' + esc(v.ip || '—') + '</td>' +
+          '<td>' + esc(v.country || '—') + '</td>' +
+          '<td class="pmono">' + esc(v.path || '/') + '</td>' +
+          '<td class="pmono" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(v.referer || '') + '">' + esc(v.referer || '—') + '</td>' +
+          '<td>' + (v.is_mobile ? '📱 手机' : '💻 桌面') + '</td>' +
+        '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  /* ===== 用户进度 ===== */
+  async function loadProgress() {
+    var box = document.getElementById('progressList');
+    if (box) box.innerHTML = '<div class="adm-empty">加载中…</div>';
+    try {
+      var res = await api('/api/user-progress');
+      state.progress = res.progress || res.accounts || [];
+      renderProgress();
+    } catch (e) {
+      if (box) box.innerHTML = '<div class="adm-empty">加载失败：' + esc(e.message) + '</div>';
+    }
+  }
+  function stepLabel(p) {
+    if (p.submitted) return '已提交';
+    var v = p.view || '';
+    if (v === 'survey') return '勘测指南';
+    if (v === 'wizard') {
+      var s = p.step || 1;
+      return ['', '第1步·选品牌', '第2步·选连接器', '第3步·标记信号脚', '第4步·上传照片/提交'][s] || ('第' + s + '步');
+    }
+    return p.hasProgress ? '进行中' : '刚进入';
+  }
+  function renderProgress() {
+    var box = document.getElementById('progressList');
+    if (!box) return;
+    var list = state.progress || [];
+    if (!list.length) { box.innerHTML = '<div class="adm-empty">暂无用户进度数据</div>'; return; }
+    var unsub = list.filter(function (p) { return !p.submitted && p.hasProgress; }).length;
+    box.innerHTML = '<div style="margin-bottom:8px;font-size:12px;color:var(--ev-muted)">共 ' + list.length + ' 个账号 · 未完成 ' + unsub + '</div>' +
+      '<div class="ptable-wrap"><table class="ptable"><thead><tr><th>账号</th><th>进度</th><th>品牌</th><th>连接器</th><th>照片</th><th>联系人</th><th>最后活动</th></tr></thead><tbody>' +
+      list.map(function (p) {
+        return '<tr>' +
+          '<td class="pmono">' + esc(p.identifier) + '</td>' +
+          '<td>' + (p.submitted ? '<span class="adm-pill ok">已提交</span>' : '<span class="adm-pill new">' + esc(stepLabel(p)) + '</span>') + '</td>' +
+          '<td>' + esc(p.brand || '—') + '</td>' +
+          '<td>' + esc(p.connectorKey || p.connectorName || '—') + '</td>' +
+          '<td>' + (p.hasPhotos ? '有' : '—') + '</td>' +
+          '<td>' + esc(p.contactName || '—') + (p.contactPhone ? ' ' + esc(p.contactPhone) : '') + '</td>' +
+          '<td>' + esc(fmt(p.updatedAt)) + '</td>' +
+        '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  /* ===== 账号管理（超管） ===== */
+  async function loadUsers() {
+    var box = document.getElementById('userList');
+    if (!state.user || state.user.role !== 'superadmin') return;
+    if (box) box.innerHTML = '<div class="adm-empty">加载中…</div>';
+    try {
+      var res = await api('/api/auth/users');
+      state.users = res.users || [];
+      renderUsers();
+    } catch (e) {
+      if (box) box.innerHTML = '<div class="adm-empty">加载失败：' + esc(e.message) + '</div>';
+    }
+  }
+  function renderUsers() {
+    var box = document.getElementById('userList');
+    if (!box || !state.user || state.user.role !== 'superadmin') return;
+    if (!state.users.length) { box.innerHTML = '<div class="adm-empty">暂无管理员账号</div>'; return; }
+    box.innerHTML = '<div class="ptable-wrap"><table class="ptable">' +
+      '<thead><tr><th>用户名</th><th>显示名称</th><th>角色</th><th>创建时间</th><th>最近登录</th><th>操作</th></tr></thead><tbody>' +
+      state.users.map(function (u) {
+        var isSelf = u.id === state.user.id;
+        return '<tr>' +
+          '<td><strong>' + esc(u.username) + '</strong>' + (isSelf ? ' <small style="color:var(--ev-muted)">(当前)</small>' : '') + '</td>' +
+          '<td>' + esc(u.displayName || '—') + '</td>' +
+          '<td><span class="adm-pill ' + (u.role === 'superadmin' ? 'super' : '') + '">' + (u.role === 'superadmin' ? '超管' : '管理员') + '</span></td>' +
+          '<td>' + esc(fmt(u.createdAt)) + '</td>' +
+          '<td>' + esc(u.lastLoginAt ? fmt(u.lastLoginAt) : '从未') + '</td>' +
+          '<td>' + (isSelf ? '—' : '<button class="pbtn ghost sm" style="padding:2px 7px;font-size:11px;color:var(--ev-danger-text)" data-del-user="' + esc(u.id) + '">删除</button>') + '</td>' +
+        '</tr>';
+      }).join('') + '</tbody></table></div>';
+    document.querySelectorAll('button[data-del-user]').forEach(function (btn) {
+      btn.addEventListener('click', async function () {
+        if (!confirm('确定删除该管理员账号？删除后该账号立即无法登录。')) return;
+        var html = btn.innerHTML;
+        btn.disabled = true;
+        btn.textContent = '删除中…';
+        try {
+          await api('/api/auth/users/' + encodeURIComponent(btn.dataset.delUser), { method: 'DELETE' });
+          await loadUsers();
+        } catch (e) {
+          alert(e.message);
+          btn.disabled = false;
+          btn.innerHTML = html;
+        }
+      });
+    });
+  }
+
+  /* ===== 梯控库 · 工厂测试 / 发货 / 绑定追溯 ===== */
+  var FAC_STATUS_LABEL = { passed: '合格待发', failed: '测试失败', in_progress: '测试中未完成', shipped: '已发货', returned: '返厂重测中' };
+  var FAC_STATUS_CLASS = { passed: 'ok', failed: 'failed', in_progress: 'progress', shipped: 'ship', returned: 'failed' };
+  var FAC_STEP_LABELS = {
+    deviceInfo: '设备信息与固件', floors: '楼层灯光测试', doorOpen: '开门测试', doorClose: '关门测试',
+    pressure: '气压数值检测', provision: '配网（WiFi/4G）', network: '网络诊断'
+  };
+  var FAC_STEP_KEYS = ['deviceInfo', 'floors', 'doorOpen', 'doorClose', 'pressure', 'provision', 'network'];
+
+  async function loadFactory() {
+    var tb = document.getElementById('tbFactory');
+    if (tb) tb.innerHTML = '<tr><td colspan="7" class="adm-empty">加载梯控库中…</td></tr>';
+    try {
+      var res = await api('/api/factory/overview');
+      state.factory = res;
+      renderFactory();
+    } catch (e) {
+      if (tb) tb.innerHTML = '<tr><td colspan="7" class="adm-empty">加载失败：' + esc(e.message) + '</td></tr>';
+    }
+  }
+
+  function renderFactory() {
+    if (!state.factory) return;
+    var s = state.factory.summary || {};
+    document.getElementById('facTotal').textContent = s.total || 0;
+    document.getElementById('facPassed').textContent = s.passed || 0;
+    document.getElementById('facFailed').textContent = s.failed || 0;
+    document.getElementById('facProgress').textContent = s.inProgress || 0;
+    document.getElementById('facShipped').textContent = s.shipped || 0;
+    document.getElementById('facReturned').textContent = s.returned || 0;
+    var q = (document.getElementById('facSearch').value || '').trim().toLowerCase();
+    var list = (state.factory.devices || []).slice();
+    if (state.facFilter === 'returned') list = list.filter(function (d) { return !!d.isReturned; });
+    else if (state.facFilter !== 'all') list = list.filter(function (d) { return d.warehouseStatus === state.facFilter; });
+    if (q) {
+      list = list.filter(function (d) {
+        return [d.deviceId, d.bleName, d.projectName, d.userAccount, d.robotSn, d.operatorName, d.projectAddress, d.fwVersion].some(function (x) {
+          return String(x || '').toLowerCase().indexOf(q) >= 0;
+        });
+      });
+    }
+    var tb = document.getElementById('tbFactory');
+    if (!list.length) {
+      tb.innerHTML = '<tr><td colspan="7" class="adm-empty">暂无匹配的梯控记录（工厂检测完成后会保存到此处）</td></tr>';
+      return;
+    }
+    tb.innerHTML = list.map(function (d) {
+      var ws = d.warehouseStatus;
+      return '<tr>' +
+        '<td><strong class="pmono">' + esc(d.deviceId) + '</strong><br><small style="color:var(--ev-muted)">' + esc(d.bleName || '—') +
+          (d.fwVersion ? ' · v' + esc(d.fwVersion) : '') + '</small></td>' +
+        '<td><span class="adm-pill ' + (FAC_STATUS_CLASS[ws] || '') + '">' + esc(FAC_STATUS_LABEL[ws] || ws) + '</span>' +
+          (d.isReturned ? '<br><small><span class="adm-pill failed">返厂 ' + d.returnCount + ' 次</span></small>' : '') + '</td>' +
+        '<td><strong>' + d.testCount + '</strong> 次<br><small style="color:var(--ev-muted)">最近 ' + fmt(d.latestFinishedAt || d.latestUpdatedAt) + ' · ' + esc(d.operatorName || '—') + '</small></td>' +
+        '<td>' + (d.shipment ? ('<span class="pmono">' + esc(d.robotSn || '未填机器人SN') + '</span><br><small style="color:var(--ev-muted)">' + fmt(d.shipment.shippedAt) + ' · ' + esc(d.shipment.shippedByName || '—') + '</small>') : '<span style="color:var(--ev-muted)">未发货</span>') + '</td>' +
+        '<td>' + (d.projectName ? (esc(d.projectName) + '<br><small class="pmono" style="color:var(--ev-muted)">' + esc(d.userAccount || '—') + '</small>') : '<span style="color:var(--ev-muted)">未绑定项目</span>') + '</td>' +
+        '<td>' + (d.projectAddress ? esc(d.projectAddress) : '—') + (d.projectStatus ? '<br><small style="color:var(--ev-muted)">项目状态：' + esc(STATUS_MAP[d.projectStatus] || d.projectStatus) + '</small>' : '') + '</td>' +
+        '<td><div class="prow" style="gap:4px">' +
+          '<button class="pbtn ghost sm" style="padding:2px 8px;font-size:11px" data-fac-detail="' + esc(d.deviceId) + '">查看详情</button>' +
+          (d.shipment ? '<button class="pbtn ghost sm" style="padding:2px 8px;font-size:11px;color:var(--ev-danger-text)" data-fac-return="' + esc(d.deviceId) + '">退货返厂</button>' : '') +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+    document.querySelectorAll('button[data-fac-detail]').forEach(function (btn) {
+      btn.addEventListener('click', function () { openFactoryDetail(btn.dataset.facDetail); });
+    });
+    document.querySelectorAll('button[data-fac-return]').forEach(function (btn) {
+      btn.addEventListener('click', function () { openFacReturnModal(btn.dataset.facReturn); });
+    });
+  }
+
+  function facStepText(key, step, test) {
+    if (!step) return '—';
+    var parts = [];
+    if (step.detail) parts.push(step.detail);
+    if (key === 'floors' && step.floorTop) {
+      parts.push('最高 ' + step.floorTop + ' 层 / 已触发 ' + ((step.called || []).length) + ' 层 / 未受理 ' + ((step.failedCmds || []).length) + ' 层');
+    }
+    if ((key === 'doorOpen' || key === 'doorClose') && step.at) {
+      parts.push('指令受理:' + (step.ack ? '成功' : '失败') + ' / 人工确认:' + (step.confirmed === true ? '成功' : (step.confirmed === false ? '失败' : '待确认')));
+    }
+    if (key === 'pressure' && test.pressure) {
+      var pr = test.pressure;
+      parts.push('采样 ' + (pr.validCount || 0) + '/' + (pr.sampleCount || 0) + ' · 范围 ' + (pr.min || 0) + '~' + (pr.max || 0) + ' Pa · 平均 ' + (pr.avg || 0) +
+        ' Pa · 波动 ' + (pr.fluctuation || 0) + ' Pa（允许 ≤ ' + (pr.maxFluctPa || 0) + '）· 设定 ' + (pr.minPa || 0) + '~' + (pr.maxPa || 0) + ' Pa');
+      if (pr.issues && pr.issues.length) parts.push('问题：' + pr.issues.join('、'));
+    }
+    if (key === 'provision' && test.provision) {
+      var pv = test.provision;
+      parts.push('判定 ' + (pv.requireBoth ? '双通道必测' : '任一通道通过即可') + ' · RSSI 下限 ' + (pv.minRssi != null ? pv.minRssi : '-100') + ' dBm');
+      parts.push('最近操作 ' + (pv.mode === 'WIFI' ? ('WiFi' + (pv.ssid ? '「' + pv.ssid + '」' : '')) : (pv.mode === 'RNDIS' ? ('4G/RNDIS' + (pv.apn ? ' APN ' + pv.apn : '')) : '—')) +
+        ' · 写入:' + (pv.written ? '成功' : '失败') + ' · 重启校验:' + (pv.verified ? '通过' : (pv.awaitingVerify ? '等待中' : '未通过')));
+      if (pv.modes) {
+        parts.push('分通道结果：' + ['WIFI', 'RNDIS'].map(function (m) {
+          var r = pv.modes[m];
+          var mark = !r || !r.status ? '未测' : (r.status === 'passed' ? ('通过' + (r.direct ? '·在线直通' : '')) : '未通过');
+          return (m === 'WIFI' ? 'WiFi' : '4G/RNDIS') + ' ' + mark + (r && r.rssi != null ? ('(' + r.rssi + ' dBm)') : '');
+        }).join(' / '));
+      }
+      if (pv.summary) parts.push(pv.summary);
+      if (pv.info) parts.push('联网结果 ' + (pv.info.net_if || '—') + ' / ' + (pv.info.connected ? '在线' : '离线') + ' / IP ' + (pv.info.ip || '—') + ' / RSSI ' + (pv.info.rssi != null ? pv.info.rssi + ' dBm' : '—'));
+      if (pv.issues && pv.issues.length) parts.push('问题：' + pv.issues.join('、'));
+    }
+    if (key === 'network' && test.network) {
+      var nw = test.network;
+      var ni = nw.info || {};
+      parts.push('通道 ' + (ni.net_if || nw.netIf || '—') + ' · ' + (ni.connected ? '在线' : '离线') + ' · IP ' + (ni.ip || nw.ip || '—') +
+        ' · RSSI ' + (ni.rssi != null ? ni.rssi + ' dBm' : (nw.rssi != null ? nw.rssi + ' dBm' : '—')));
+      if (ni.rsrq != null) parts.push('RSRQ ' + ni.rsrq);
+      if (ni.snr != null) parts.push('SNR ' + ni.snr);
+      if (nw.issues && nw.issues.length) parts.push('问题：' + nw.issues.join('、'));
+    }
+    return parts.join('；');
+  }
+
+  async function openFactoryDetail(deviceId) {
+    var modal = document.getElementById('facModal');
+    var body = document.getElementById('facModalBody');
+    document.getElementById('facModalTitle').textContent = '梯控追溯详情 · ' + deviceId;
+    body.innerHTML = '<div class="adm-empty">加载中…</div>';
+    modal.hidden = false;
+    try {
+      var d = await api('/api/factory/devices/' + encodeURIComponent(deviceId));
+      renderFactoryDetail(d);
+    } catch (e) {
+      body.innerHTML = '<div class="adm-empty">加载失败：' + esc(e.message) + '</div>';
+    }
+  }
+
+  function renderFactoryDetail(d) {
+    var dev = d.device || {};
+    var tests = d.tests || [];
+    var ship = d.shipment;
+    var shipments = d.shipments || [];
+    var returns = d.returns || [];
+    var timeline = d.timeline || [];
+    var projects = d.projects || [];
+    var html = '';
+
+    html += '<div class="fac-section"><h3>梯控身份与状态</h3><div class="fac-kv">' +
+      '<div><span>设备 SN / UUID</span><strong class="pmono">' + esc(dev.deviceId) + '</strong></div>' +
+      '<div><span>BLE 名称</span><strong class="pmono">' + esc(dev.bleName || '—') + '</strong></div>' +
+      '<div><span>当前状态</span><span class="adm-pill ' + (FAC_STATUS_CLASS[dev.warehouseStatus] || '') + '">' + esc(FAC_STATUS_LABEL[dev.warehouseStatus] || dev.warehouseStatus) + '</span></div>' +
+      '<div><span>IMEI</span><strong class="pmono">' + esc(dev.imei || '—') + '</strong></div>' +
+      '<div><span>ICCID</span><strong class="pmono">' + esc(dev.iccid || '—') + '</strong></div>' +
+      '<div><span>固件版本</span><strong class="pmono">' + esc(dev.fwVersion || '—') + '</strong></div>' +
+      '<div><span>工厂检测次数</span><strong>' + (dev.testCount || tests.length) + ' 次</strong></div>' +
+      '<div><span>返厂 / 退货次数</span><strong style="color:var(--ev-danger-text)">' + (dev.returnCount || returns.length) + ' 次</strong></div>' +
+      '<div><span>最近返厂时间</span><strong>' + fmt(dev.lastReturnAt) + '</strong></div>' +
+      '<div><span>最近操作员</span><strong>' + esc(dev.operatorName || '—') + '</strong></div>' +
+      '<div><span>当前机器人 SN</span><strong class="pmono">' + esc(dev.robotSn || '—') + '</strong></div>' +
+      '<div><span>历史记录总条数</span><strong>' + (dev.historyCount || timeline.length) + ' 条</strong></div>' +
+      '</div></div>';
+
+    html += '<div class="fac-section"><h3>发货记录（含已退货历史，共 ' + shipments.length + ' 次）</h3>';
+    if (!shipments.length) {
+      html += '<div class="adm-empty" style="padding:10px">该梯控暂无发货记录</div>';
+    } else {
+      shipments.forEach(function (s) {
+        html += '<div class="fac-test-card">' +
+          '<div class="fac-test-head"><div><strong>' + esc(s.projectName || '—') + '</strong> ' +
+            '<span class="adm-pill ' + (s.status === 'returned' ? 'failed' : 'ship') + '">' + (s.status === 'returned' ? '已退货返厂' : '当前有效发货') + '</span></div>' +
+            '<small style="color:var(--ev-muted)">发货 ' + fmt(s.shippedAt) + (s.returnedAt ? ' · 退货 ' + fmt(s.returnedAt) : '') + '</small></div>' +
+          '<div class="fac-kv">' +
+            '<div><span>发货人</span><strong>' + esc(s.shippedByName || '—') + '</strong></div>' +
+            '<div><span>机器人 SN</span><strong class="pmono">' + esc(s.robotSn || '未填写') + '</strong></div>' +
+            '<div><span>项目 ID</span><strong class="pmono">' + esc(s.projectId || '—') + '</strong></div>' +
+            '<div><span>项目客户账号</span><strong class="pmono">' + esc(s.userAccount || '—') + '</strong></div>' +
+            '<div><span>发货时项目地址</span><strong>' + esc(s.projectAddress || '—') + '</strong></div>' +
+            '<div><span>发货时固件</span><strong class="pmono">' + esc(s.fwVersion || '—') + '</strong></div>' +
+          '</div></div>';
+      });
+    }
+    html += '</div>';
+
+    html += '<div class="fac-section"><h3>退货 / 返厂记录（' + returns.length + ' 次）</h3>';
+    if (!returns.length) {
+      html += '<div class="adm-empty" style="padding:10px">该梯控暂无退货返厂记录</div>';
+    } else {
+      returns.forEach(function (r) {
+        html += '<div class="fac-test-card">' +
+          '<div class="fac-test-head"><div><strong>退货单 ' + esc(r.id) + '</strong> <span class="adm-pill failed">' + esc(r.reason || '退货') + '</span></div>' +
+            '<small style="color:var(--ev-muted)">处理人 ' + esc(r.returnedByName || '—') + ' · ' + fmt(r.returnedAt) + ' · 来源 ' + esc(r.source === 'admin' ? '总后台' : '工厂蓝牙页') + '</small></div>' +
+          '<div class="fac-kv">' +
+            '<div><span>原发货项目</span><strong>' + esc(r.projectName || '—') + '</strong></div>' +
+            '<div><span>原客户账号</span><strong class="pmono">' + esc(r.userAccount || '—') + '</strong></div>' +
+            '<div><span>原项目地址</span><strong>' + esc(r.projectAddress || '—') + '</strong></div>' +
+            '<div><span>原机器人 SN</span><strong class="pmono">' + esc(r.robotSn || '未填写') + '</strong></div>' +
+            '<div><span>发货时间 / 发货人</span><strong>' + fmt(r.shippedAt) + ' · ' + esc(r.shippedByName || '—') + '</strong></div>' +
+            '<div><span>重建待测记录</span><strong class="pmono">' + esc(r.newTestId || '—') + '</strong></div>' +
+          '</div>' +
+          (r.note ? '<div style="margin-top:8px;font-size:12px;color:var(--ev-muted)">备注：' + esc(r.note) + '</div>' : '') +
+          ((r.unboundProjects || []).length ? '<div style="margin-top:8px;font-size:12px"><strong>自动解绑项目：</strong>' +
+            r.unboundProjects.map(function (u) {
+              return esc(u.name) + '（' + esc(STATUS_MAP[u.previousStatus] || u.previousStatus) + ' → ' + esc(STATUS_MAP[u.nextStatus] || u.nextStatus) + '）';
+            }).join('、') + '</div>' : '') +
+          '</div>';
+      });
+    }
+    html += '</div>';
+
+    html += '<div class="fac-section"><h3>工厂测试记录（' + tests.length + ' 次）</h3>';
+    if (!tests.length) {
+      html += '<div class="adm-empty">暂无测试记录</div>';
+    } else {
+      tests.forEach(function (t, idx) {
+        var cls = t.status === 'passed' ? 'ok' : (t.status === 'failed' ? 'failed' : 'progress');
+        var label = t.status === 'passed' ? '通过' : (t.status === 'failed' ? '测试失败' : '进行中未完成');
+        html += '<div class="fac-test-card">' +
+          '<div class="fac-test-head"><div><strong>第 ' + (tests.length - idx) + ' 次检测</strong> <span class="pmono" style="font-size:11.5px;color:var(--ev-muted)">' + esc(t.id) + '</span> ' +
+            '<span class="adm-pill ' + cls + '">' + label + '</span></div>' +
+            '<small style="color:var(--ev-muted)">操作员 ' + esc(t.operatorName || '—') + ' · 开始 ' + fmt(t.startedAt) + ' · 完成 ' + fmt(t.finishedAt) + '</small></div>' +
+          '<table class="fac-steps"><thead><tr><th>检测项</th><th>结果</th><th>时间</th><th>数据 / 说明</th></tr></thead><tbody>';
+        FAC_STEP_KEYS.forEach(function (k) {
+          var st = (t.steps && t.steps[k]) || null;
+          var sc = st && st.status === 'passed' ? 'ok' : (st && st.status === 'failed' ? 'failed' : '');
+          var stxt = st && st.status === 'passed' ? '通过' : (st && st.status === 'failed' ? '未通过' : '未完成/待完成');
+          html += '<tr><td>' + esc(FAC_STEP_LABELS[k]) + '</td>' +
+            '<td>' + (st ? '<span class="adm-pill ' + sc + '">' + stxt + '</span>' : '—') + '</td>' +
+            '<td>' + (st && st.at ? fmt(st.at) : '—') + '</td>' +
+            '<td>' + esc(facStepText(k, st, t)) + '</td></tr>';
+        });
+        html += '</tbody></table>';
+        if (t.notes) html += '<div style="margin-top:6px;font-size:12px;color:var(--ev-muted)">备注：' + esc(t.notes) + '</div>';
+        html += '<details class="fac-json"><summary>查看完整原始测试数据（steps / pressure / network / provision）</summary><pre>' +
+          esc(JSON.stringify({ steps: t.steps, pressure: t.pressure, network: t.network, provision: t.provision }, null, 2)) + '</pre></details>';
+        html += '</div>';
+      });
+    }
+    html += '</div>';
+
+    html += '<div class="fac-section"><h3>设备全生命周期时间线（' + timeline.length + ' 条）</h3>';
+    if (!timeline.length) {
+      html += '<div class="adm-empty" style="padding:10px">暂无记录</div>';
+    } else {
+      var TYPE_LABEL = { test: '工厂测试', shipment: '发货', return: '退货返厂', unbind: '项目解绑' };
+      html += '<ul class="fac-loglist">' + timeline.map(function (ev) {
+        return '<li><strong>[' + esc(TYPE_LABEL[ev.type] || ev.type) + ']</strong> ' + fmt(ev.at) + ' · ' +
+          esc(ev.title) + ' · <span style="color:var(--ev-muted)">' + esc(ev.detail) + '</span></li>';
+      }).join('') + '</ul>';
+    }
+    html += '</div>';
+
+    html += '<div class="fac-section"><h3>用户绑定、项目与现场部署</h3>';
+    if (!projects.length) {
+      html += '<div class="adm-empty" style="padding:10px">尚未绑定用户项目</div>';
+    } else {
+      projects.forEach(function (p) {
+        var dep = p.deployment || {};
+        var devb = p.device || null;
+        var ct = dep.callTest || {};
+        html += '<div class="fac-test-card">' +
+          '<div class="fac-test-head"><div><strong>' + esc(p.name) + '</strong> <span class="adm-pill ' + (p.status === 'completed' ? 'ok' : (p.status === 'shipped' ? 'ship' : 'new')) + '">' + esc(STATUS_MAP[p.status] || p.status) + '</span> ' +
+            '<small style="color:var(--ev-muted)">' + (p.matchType === 'user_binding' ? '用户部署时绑定设备' : (p.matchType === 'factory_return_history' ? '历史发货关联（设备已解绑）' : '工厂发货关联项目')) + '</small></div>' +
+            '<small style="color:var(--ev-muted)">项目 ID ' + esc(p.id) + ' · 最近更新 ' + fmt(p.updatedAt) + '</small></div>' +
+          '<div class="fac-kv">' +
+            '<div><span>客户账号</span><strong class="pmono">' + esc(p.userAccount || '—') + '</strong></div>' +
+            '<div><span>项目地址</span><strong>' + esc(p.address || '—') + '</strong></div>' +
+            '<div><span>现场/楼宇</span><strong>' + esc(p.site || '—') + '</strong></div>' +
+            '<div><span>电梯品牌 / 层数</span><strong>' + esc(p.elevatorBrand || '—') + ' / ' + (p.floorCount || '—') + ' 层</strong></div>' +
+            '<div><span>联系人</span><strong>' + esc(p.contactName || '—') + ' ' + esc(p.contactPhone || '') + '</strong></div>' +
+            '<div><span>轿顶电源</span><strong>' + esc(POWER_MAP[p.carTopPower] || p.carTopPower || '—') + '</strong></div>' +
+          '</div>';
+        if (devb) {
+          html += '<div style="margin-top:10px;font-size:12px"><strong>用户 SN 绑定关系（现场设备绑定）：</strong><div class="fac-kv" style="margin-top:6px">' +
+            '<div><span>绑定设备 SN</span><strong class="pmono">' + esc(devb.deviceId || '—') + '</strong></div>' +
+            '<div><span>BLE 名称</span><strong class="pmono">' + esc(devb.bleName || '—') + '</strong></div>' +
+            '<div><span>IMEI / ICCID</span><strong class="pmono">' + esc(devb.imei || '—') + ' / ' + esc(devb.iccid || '—') + '</strong></div>' +
+            '<div><span>固件</span><strong class="pmono">' + esc(devb.fwVersion || '—') + '</strong></div>' +
+            '<div><span>首次连接</span><strong>' + fmt(devb.firstConnectedAt) + '</strong></div>' +
+            '<div><span>最近连接</span><strong>' + fmt(devb.lastConnectedAt) + '</strong></div>' +
+            '</div></div>';
+        } else {
+          html += '<div style="margin-top:10px;font-size:12px;color:var(--ev-muted)">该项目尚未绑定现场梯控设备（已发货，等待用户首次连接绑定）</div>';
+        }
+        html += '<div style="margin-top:10px;font-size:12px"><strong>用户部署进度：</strong>' +
+          '<span style="color:var(--ev-muted)">已录楼层 ' + (dep.configuredFloors || 0) + '/' + (dep.floorTop || p.floorCount || 0) + ' 层 · 标签 ' + (dep.totalTags || 0) +
+          ' 个 · 重复冲突 ' + (dep.dupConflicts || 0) + ' 处 · 呼梯测试通过 ' + ((ct.ok || []).length) + ' 层 / 未呼上 ' + ((ct.fail || []).length) +
+          ' 层 · 部署更新时间 ' + fmt(dep.updatedAt) + '</span></div>';
+        if (p.deployLogs && p.deployLogs.length) {
+          html += '<div style="margin-top:8px;font-size:12px"><strong>部署 / 绑定日志（最近 ' + Math.min(12, p.deployLogs.length) + ' 条）：</strong><ul class="fac-loglist">';
+          p.deployLogs.slice(0, 12).forEach(function (lg) {
+            html += '<li>' + fmt(lg.at) + ' · <span class="pmono">' + esc(lg.action || '') + '</span> · ' + esc(lg.detail || '') + '</li>';
+          });
+          html += '</ul></div>';
+        }
+        html += '</div>';
+      });
+    }
+    html += '</div>';
+
+    document.getElementById('facModalBody').innerHTML = html;
+  }
+
+  /* ===== 标签页切换 / 懒加载 ===== */
+  var TAB_IDS = ['projects', 'customers', 'devices', 'reports', 'factory', 'visits', 'progress', 'users'];
+  function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.adm-tab').forEach(function (x) { x.classList.toggle('active', x.dataset.tab === tab); });
+    TAB_IDS.forEach(function (t) {
+      var el = document.getElementById('tab-' + t);
+      if (el) el.hidden = (t !== tab);
+    });
+    if (tab === 'factory') loadFactory();
+    else if (tab === 'visits') loadVisits();
+    else if (tab === 'progress') loadProgress();
+    else if (tab === 'users') loadUsers();
+  }
+
+  async function loadOverview() {
+    var d = await api('/api/admin/overview');
+    data = d;
+    document.getElementById('kpiCustomers').textContent = d.summary.customers;
+    document.getElementById('kpiProjects').textContent = d.summary.projects;
+    document.getElementById('kpiDevices').textContent = d.summary.boundDevices;
+    document.getElementById('kpiDone').textContent = d.summary.completed + ' / ' + d.summary.reports;
+    render();
+  }
+
+  async function refreshCurrent() {
+    try {
+      await loadOverview();
+      if (activeTab === 'factory') await loadFactory();
+      else if (activeTab === 'visits') await loadVisits();
+      else if (activeTab === 'progress') await loadProgress();
+      else if (activeTab === 'users') await loadUsers();
+    } catch (e) { alert('刷新失败: ' + e.message); }
+  }
+
+  async function checkAuth() {
+    try {
+      var me = await api('/api/auth/me');
+      if (me && me.authenticated && me.user) {
+        state.user = me.user;
+        try {
+          localStorage.setItem('qy_admin_last_profile', JSON.stringify({
+            username: me.user.username, displayName: me.user.displayName || me.user.username,
+            role: me.user.role || 'admin', savedAt: new Date().toISOString()
+          }));
+        } catch (e) {}
+        document.getElementById('admUserLabel').textContent = (me.user.displayName || me.user.username) + (me.user.role === 'superadmin' ? ' · 超管' : ' · 管理员');
+        document.getElementById('admUserLabel').className = 'pbadge on';
+        document.getElementById('admBtnLogout').hidden = false;
+        document.getElementById('admBtnPwd').hidden = false;
+        document.getElementById('admLoginCard').hidden = true;
+        document.getElementById('admMain').hidden = false;
+        document.getElementById('admTabUsers').hidden = me.user.role !== 'superadmin';
+        if (me.user.role !== 'superadmin' && activeTab === 'users') switchTab('projects');
+        await loadOverview();
+        if (activeTab === 'factory') await loadFactory();
+        else if (activeTab === 'visits') await loadVisits();
+        else if (activeTab === 'progress') await loadProgress();
+        else if (activeTab === 'users') await loadUsers();
+        return;
+      }
+    } catch (e) {}
+    state.user = null;
+    document.getElementById('admUserLabel').textContent = '未登录';
+    document.getElementById('admUserLabel').className = 'pbadge';
+    document.getElementById('admBtnLogout').hidden = true;
+    document.getElementById('admBtnPwd').hidden = true;
+    document.getElementById('admTabUsers').hidden = true;
+    document.getElementById('admLoginCard').hidden = false;
+    document.getElementById('admMain').hidden = true;
+  }
+
+  document.getElementById('admLoginForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = document.getElementById('admLoginErr');
+    err.textContent = '';
+    try {
+      await api('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('admUser').value.trim(),
+          password: document.getElementById('admPass').value
+        })
+      });
+      document.getElementById('admPass').value = '';
+      await checkAuth();
+    } catch (ex) {
+      err.textContent = ex.message || '登录失败';
+    }
+  });
+  document.getElementById('admBtnLogout').addEventListener('click', async function () {
+    try { await api('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+    await checkAuth();
+  });
+  document.getElementById('admRefresh').addEventListener('click', refreshCurrent);
+  document.getElementById('visitRefreshBtn').addEventListener('click', loadVisits);
+  document.getElementById('progressRefreshBtn').addEventListener('click', loadProgress);
+  document.getElementById('admSearch').addEventListener('input', render);
+
+  /* ===== 梯控库交互 ===== */
+  document.getElementById('facRefresh').addEventListener('click', loadFactory);
+  document.getElementById('facGoPage').addEventListener('click', function () { window.open('/ble/factory', '_blank'); });
+  document.getElementById('facSearch').addEventListener('input', renderFactory);
+  document.getElementById('facFilter').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-ffilter]'); if (!b) return;
+    document.querySelectorAll('#facFilter button').forEach(function (x) { x.classList.remove('active'); });
+    b.classList.add('active');
+    state.facFilter = b.dataset.ffilter || 'all';
+    renderFactory();
+  });
+  var facModal = document.getElementById('facModal');
+  document.getElementById('facModalClose').addEventListener('click', function () { facModal.hidden = true; });
+  facModal.addEventListener('click', function (e) { if (e.target === facModal) facModal.hidden = true; });
+  document.getElementById('admTabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.adm-tab');
+    if (!b || b.hidden) return;
+    switchTab(b.dataset.tab);
+  });
+
+  /* ===== 修改密码 ===== */
+  var pwdModal = document.getElementById('pwdModal');
+  document.getElementById('admBtnPwd').addEventListener('click', function () {
+    document.getElementById('pwdMsg').textContent = '';
+    document.getElementById('pwdMsg').style.color = '';
+    document.getElementById('pwdForm').reset();
+    pwdModal.hidden = false;
+  });
+  document.getElementById('pwdClose').addEventListener('click', function () { pwdModal.hidden = true; });
+  pwdModal.addEventListener('click', function (e) { if (e.target === pwdModal) pwdModal.hidden = true; });
+  document.getElementById('pwdForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('pwdMsg');
+    var n1 = document.getElementById('newPwd').value, n2 = document.getElementById('newPwd2').value;
+    if (n1 !== n2) { msg.style.color = 'var(--ev-danger-text)'; msg.textContent = '两次输入的新密码不一致'; return; }
+    try {
+      await api('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ oldPassword: document.getElementById('oldPwd').value, newPassword: n1 })
+      });
+      msg.style.color = 'var(--ev-ok-text)';
+      msg.textContent = '✓ 密码修改成功！';
+      setTimeout(function () { pwdModal.hidden = true; }, 900);
+    } catch (err) {
+      msg.style.color = 'var(--ev-danger-text)';
+      msg.textContent = err.message;
+    }
+  });
+
+  /* ===== 注册新管理员 ===== */
+  document.getElementById('regForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var msg = document.getElementById('regMsg');
+    var btn = document.getElementById('regSubmit');
+    msg.textContent = '';
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      var res = await api('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('regUser').value.trim(),
+          displayName: document.getElementById('regDisplay').value.trim(),
+          role: document.getElementById('regRole').value,
+          password: document.getElementById('regPass').value
+        })
+      });
+      document.getElementById('regForm').reset();
+      msg.style.color = 'var(--ev-ok-text)';
+      msg.textContent = '✓ 已创建账号 ' + res.user.username;
+      await loadUsers();
+    } catch (err) {
+      msg.style.color = 'var(--ev-danger-text)';
+      msg.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  checkAuth();
+})();
+</script>
+</body>
+</html>

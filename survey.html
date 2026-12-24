@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>前置调研 · 梯控部署一体台</title>
+<link rel="stylesheet" href="theme-tokens.css">
+<link rel="stylesheet" href="portal.css">
+<script src="theme.js"></script>
+<script src="portal-i18n.js?v=3"></script>
+</head>
+<body>
+
+<header class="ptop">
+  <div class="pbrand">
+    <div class="plogo">⌁</div>
+    <div>
+      <h1 data-pi18n="surveyTitle">2. 前置调研</h1>
+      <small data-pi18n="surveySub">基于已创建项目，进一步采集现场详细勘测数据（占位版，可随时扩展字段）</small>
+    </div>
+  </div>
+  <nav class="pnav">
+    <a href="index.html" data-pi18n="navHome">总览</a>
+    <a href="create-project.html" data-pi18n="navCreate">创建项目</a>
+    <a href="survey.html" class="active" data-pi18n="navSurvey">前置调研</a>
+    <a href="connector/" data-pi18n="navConnector">线束选型</a>
+    <a href="ble/" data-pi18n="navBle">蓝牙部署</a>
+    <a href="guide.html" data-pi18n="navGuide">部署指引</a>
+  </nav>
+  <div class="pacct">
+    <select class="lang-pill" data-lang-select aria-label="Language"></select>
+    <button class="theme-toggle" type="button" data-theme-toggle>🌙 夜间</button>
+    <span id="pAcctLabel">未登录</span>
+    <button id="pBtnLogin" class="pbtn sm" type="button">登录</button>
+    <button id="pBtnLogout" class="pbtn ghost sm" type="button" hidden>退出</button>
+  </div>
+</header>
+
+<main class="pwrap">
+  <div id="noProjWarn" class="pwarn-box" hidden>
+    尚未选择或创建项目。请先完成「1. 创建项目」填写项目名称、地址、品牌、层数、轿顶电源和联系人信息。
+    <div style="margin-top:8px"><a class="pbtn primary sm" href="create-project.html">+ 去创建项目</a></div>
+  </div>
+
+  <!-- 项目基础信息摘要（来自第 1 步创建项目） -->
+  <section class="pcard" id="projSummaryCard" hidden>
+    <div class="pbetween">
+      <div>
+        <h2 id="psName">—</h2>
+        <p class="phint" id="psMeta" style="margin-bottom:0">—</p>
+      </div>
+      <div class="prow">
+        <select id="projSelect" style="padding:6px 10px;border-radius:8px;border:1px solid var(--ev-line-strong);background:var(--ev-surface);color:var(--ev-text);font-size:12px"></select>
+        <a id="psEditLink" class="pbtn ghost sm" href="create-project.html">编辑基础信息</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 现场深度前置调研表单（占位可扩展） -->
+  <section class="pcard" id="fieldSurveyCard" hidden>
+    <h2 data-pi18n="surveyCardTitle">现场深度调研记录（占位版）</h2>
+    <p class="phint">以下为现场勘测扩展占位项，后续可根据实际调研表继续增减字段。保存后项目状态将推进为「已调研」。</p>
+
+    <form id="fieldSurveyForm">
+      <div class="pgrid2">
+        <div class="pfield">
+          <label for="fsNetwork">现场网络环境（占位）</label>
+          <select id="fsNetwork">
+            <option value="">请选择…</option>
+            <option value="4g_good">4G 信号良好</option>
+            <option value="4g_weak">4G 信号弱（需延伸天线）</option>
+            <option value="wifi">现场提供 WiFi</option>
+            <option value="unknown">待现场测试</option>
+          </select>
+        </div>
+        <div class="pfield">
+          <label for="fsSpace">轿顶 / 操纵盘安装空间（占位）</label>
+          <select id="fsSpace">
+            <option value="">请选择…</option>
+            <option value="ok">空间充足，便于固定</option>
+            <option value="tight">空间紧凑，需定制支架/延长线</option>
+            <option value="unknown">待现场复核</option>
+          </select>
+        </div>
+        <div class="pfield">
+          <label for="fsDoorType">开门方式 / 前后门情况（占位）</label>
+          <select id="fsDoorType">
+            <option value="">请选择…</option>
+            <option value="single">仅前门（单开门）</option>
+            <option value="double">前后双开门（贯通梯）</option>
+            <option value="unknown">待确认</option>
+          </select>
+        </div>
+        <div class="pfield">
+          <label for="fsButtonType">按钮接口初勘结论（占位）</label>
+          <input id="fsButtonType" placeholder="例如 需进一步去「线束选型」拍照匹配">
+        </div>
+        <div class="pfield full">
+          <label for="fsDetailNote">更多现场调研备注 / 预留补充区（占位）</label>
+          <textarea id="fsDetailNote" placeholder="可记录：井道磁条/标签安装位置、特殊楼层编号（如无 4/13/14 层、有 B1/B2 地下层）、梯控供电走线方式、维保配合事项等…"></textarea>
+        </div>
+      </div>
+
+      <div id="fsMsg" class="perr" style="margin-top:10px"></div>
+
+      <div class="prow" style="margin-top:12px">
+        <button class="pbtn primary" type="submit" data-pi18n="surveySave">💾 保存调研数据</button>
+        <button class="pbtn ok" type="button" id="fsSaveAndNext" data-pi18n="surveySaveNext">保存并进入线束选型 →</button>
+        <a class="pbtn ghost" href="index.html" data-pi18n="backHome">返回总览</a>
+      </div>
+    </form>
+  </section>
+</main>
+
+<div id="pLoginModal" class="pmodal" hidden>
+  <div class="pmodal-card">
+    <h2 style="margin:0 0 6px">登录账号</h2>
+    <p class="phint">输入邮箱或手机号即可登录。</p>
+    <form id="pLoginForm">
+      <div class="pfield"><label for="pLoginInput">邮箱或手机号</label><input id="pLoginInput" required></div>
+      <div id="pLoginErr" class="perr"></div>
+      <div class="prow" style="margin-top:10px">
+        <button class="pbtn primary" type="submit">登录 / 切换</button>
+        <button class="pbtn ghost" type="button" id="pLoginCancel">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="portal-core.js?v=3"></script>
+<script>
+(function () {
+  var P = window.ElevatorPortal;
+
+  function render() {
+    P.renderTopBar({ onAuthChange: render });
+    var proj = P.getSelectedProject();
+    var hasProj = !!proj;
+    document.getElementById('noProjWarn').hidden = hasProj;
+    document.getElementById('projSummaryCard').hidden = !hasProj;
+    document.getElementById('fieldSurveyCard').hidden = !hasProj;
+    if (!hasProj) return;
+
+    var sel = document.getElementById('projSelect');
+    sel.innerHTML = '';
+    P.state.projects.forEach(function (p) {
+      var opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name + ' [' + (P.STATUS_LABEL[p.status] || p.status) + ']';
+      sel.appendChild(opt);
+    });
+    sel.value = proj.id;
+
+    document.getElementById('psName').textContent = proj.name;
+    document.getElementById('psMeta').textContent =
+      (proj.address || '未填地址') + ' · ' +
+      (proj.elevatorBrand || '未填品牌') + ' / ' + (proj.floorCount || '—') + ' 层 · ' +
+      '轿顶电源：' + (P.POWER_LABEL[proj.carTopPower] || '待确认') +
+      (proj.contactName ? (' · 联系人 ' + proj.contactName + (proj.contactPhone ? ' ' + proj.contactPhone : '')) : '');
+    document.getElementById('psEditLink').href = 'create-project.html?project=' + encodeURIComponent(proj.id);
+
+    var sv = proj.survey || {};
+    document.getElementById('fsNetwork').value = sv.networkEnv || '';
+    document.getElementById('fsSpace').value = sv.installSpace || '';
+    document.getElementById('fsDoorType').value = sv.doorType || '';
+    document.getElementById('fsButtonType').value = sv.buttonType || '';
+    document.getElementById('fsDetailNote').value = sv.detailNote || '';
+  }
+
+  async function save(goConnector) {
+    var proj = P.getSelectedProject();
+    var msg = document.getElementById('fsMsg');
+    msg.className = 'perr';
+    msg.textContent = '';
+    if (!proj) return;
+    if (!P.state.account) { document.getElementById('pBtnLogin').click(); return; }
+
+    var survey = Object.assign({}, proj.survey || {}, {
+      networkEnv: document.getElementById('fsNetwork').value,
+      installSpace: document.getElementById('fsSpace').value,
+      doorType: document.getElementById('fsDoorType').value,
+      buttonType: document.getElementById('fsButtonType').value.trim(),
+      detailNote: document.getElementById('fsDetailNote').value.trim(),
+      updatedAt: new Date().toISOString()
+    });
+    var nextStatus = P.statusRank(proj.status) < P.statusRank('survey_done') ? 'survey_done' : proj.status;
+    try {
+      await P.api('/api/projects/' + encodeURIComponent(proj.id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ survey: survey, status: nextStatus })
+      });
+      await P.refresh();
+      render();
+      msg.className = 'pok';
+      msg.textContent = '✅ 前置调研数据已保存，项目已更新为「' + (P.STATUS_LABEL[nextStatus] || nextStatus) + '」。';
+      if (goConnector) {
+        location.href = 'connector/?project=' + encodeURIComponent(proj.id);
+      }
+    } catch (e) {
+      msg.textContent = '保存失败：' + (e.message || e);
+    }
+  }
+
+  document.getElementById('projSelect').addEventListener('change', function () {
+    P.selectProject(this.value);
+    render();
+  });
+  document.getElementById('fieldSurveyForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    save(false);
+  });
+  document.getElementById('fsSaveAndNext').addEventListener('click', function () { save(true); });
+
+  P.renderTopBar({ onAuthChange: render });
+  P.refresh().then(function () {
+    render();
+    if (!P.state.account) P.openLoginModal({ required: true, onLogin: render });
+  });
+})();
+</script>
+</body>
+</html>
