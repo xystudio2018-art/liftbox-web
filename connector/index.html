@@ -615,22 +615,25 @@
 <script src="site-i18n.js?v=15"></script>
 <script src="data-i18n.js?v=13"></script>
 <script src="connectors.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 
 <script>
-/* 3D 资源按需懒加载：首屏不加载，进入 3D 功能时才加载（约 2MB） */
+/* 3D 资源按需懒加载：首屏不加载，进入 3D 功能时才加载；线上跳过 1.37MB 的 models-data.js，按需拉取单个 .glb */
 window.__3D_LOADING__ = null;
 window.__3D_LOADED__ = false;
 window.__3D_PROGRESS_CB__ = null;
 window.load3D = function(onProgress) {
   if (onProgress) window.__3D_PROGRESS_CB__ = onProgress;
-  if (window.__3D_LOADED__) { if (onProgress) onProgress(7, 7); return Promise.resolve(true); }
+  var isFileProtocol = (location.protocol === 'file:');
+  var files = [
+    'three.min.js', 'GLTFLoader.js', 'OrbitControls.js',
+    'survey3d.js', 'card3d.js', 'viewer.js?v=2'
+  ];
+  if (isFileProtocol) files.splice(3, 0, 'models3d/models-data.js');
+
+  if (window.__3D_LOADED__) { if (onProgress) onProgress(files.length, files.length); return Promise.resolve(true); }
   if (window.__3D_LOADING__) return window.__3D_LOADING__;
   window.__3D_LOADING__ = new Promise(function(resolve) {
-    var files = [
-      'three.min.js', 'GLTFLoader.js', 'OrbitControls.js',
-      'models3d/models-data.js', 'survey3d.js', 'card3d.js', 'viewer.js'
-    ];
     var i = 0;
     function tick(done) { if (window.__3D_PROGRESS_CB__) { try { window.__3D_PROGRESS_CB__(done, files.length); } catch(e){} } }
     function next() {

@@ -175,6 +175,7 @@
     var bytes = bytesFromDataView(ev.target.value);
     var f = P.parsePacket(bytes);
     if (!f) return;
+    if (f.incomplete) { log(bi('收到不完整 BLE 帧，已忽略', 'Incomplete BLE frame ignored'), 'err'); return; }
     logRx(f);
 
     if (f.cmd === CMD.SCAN_WIFI && f.payload.length > 1) {

@@ -227,7 +227,6 @@ CREATE TABLE IF NOT EXISTS factory_returns (
 CREATE INDEX IF NOT EXISTS idx_factory_returns_device ON factory_returns(device_id, returned_at DESC);
 CREATE INDEX IF NOT EXISTS idx_factory_returns_at ON factory_returns(returned_at DESC);
 CREATE INDEX IF NOT EXISTS idx_factory_shipments_project ON factory_shipments(project_id);
-CREATE INDEX IF NOT EXISTS idx_factory_shipments_shipped ON factory_shipments(shipped_at DESC);
 
 CREATE TABLE IF NOT EXISTS kv_config (
   key TEXT PRIMARY KEY,

@@ -74,6 +74,7 @@
     },
     str: function (n) { return decodeUtf8(this.bytes(n)); },
     strLen: function () { return this.str(this.u8()); },
+    optStrLen: function () { return this.remaining > 0 ? this.strLen() : ''; },
     hexLen: function () { var n = this.u8(); return n ? toHex(this.bytes(n)) : ''; }
   };
 
@@ -118,7 +119,7 @@
   function parsePacket(bytes) {
     if (!bytes || bytes.length < 2) return null;
     var cmd = bytes[0];
-    var len, payload;
+    var len, payload, incomplete = false;
     if (cmd === CMD.OTA_DATA) {
       // 设备回包 ACK 为 1 字节长度 [0x0A, 0x04, seq_hi, seq_lo, status, progress]（共 6 字节）；
       // 上行分片帧为 2 字节长度 [0x0A, len_hi, len_lo, seq_hi, seq_lo, ...chunk]（长度 = 3 + len16）
@@ -128,13 +129,15 @@
       } else {
         if (bytes.length < 5) return null;
         len = (bytes[1] << 8) | bytes[2];
-        payload = bytes.slice(3, 3 + len);
+        incomplete = bytes.length < 3 + len;
+        payload = bytes.slice(3, Math.min(bytes.length, 3 + len));
       }
     } else {
       len = bytes[1];
-      payload = bytes.slice(2, 2 + len);
+      incomplete = bytes.length < 2 + len;
+      payload = bytes.slice(2, Math.min(bytes.length, 2 + len));
     }
-    return { cmd: cmd, name: cmdName(cmd), len: len, payload: payload, raw: bytes };
+    return { cmd: cmd, name: cmdName(cmd), len: len, payload: payload, raw: bytes, incomplete: incomplete };
   }
 
   /* ---------------- 具体命令解析/构造 ---------------- */
@@ -310,19 +313,21 @@
     o.connected = r.u8();
     o.ip = r.strLen();
     if (o.net_if === 'RNDIS' || o.net_if.toLowerCase().indexOf('rndis') >= 0) {
-      o.iccid = r.strLen();
-      o.imsi = r.strLen();
-      o.rssi = r.i8(); o.rsrq = r.i8(); o.snr = r.i8();
-      o.imei = r.strLen();
+      o.iccid = r.optStrLen();
+      o.imsi = r.optStrLen();
+      o.rssi = r.remaining > 0 ? r.i8() : 0;
+      o.rsrq = r.remaining > 0 ? r.i8() : 0;
+      o.snr = r.remaining > 0 ? r.i8() : 0;
+      o.imei = r.optStrLen();
     } else {
       // 固件在 WiFi 分支先补 0(iccid)、0(imsi) 两个占位字节，再跟 RSSI
-      r.u8(); r.u8();
+      if (r.remaining >= 2) { r.u8(); r.u8(); }
       o.iccid = ''; o.imsi = '';
-      o.rssi = r.i8();
-      o.imei = r.strLen();
-      o.iccid = r.strLen(); // 末尾再跟一次真实 ICCID
+      o.rssi = r.remaining > 0 ? r.i8() : 0;
+      o.imei = r.optStrLen();
+      o.iccid = r.optStrLen(); // 末尾再跟一次真实 ICCID
     }
-    o.fw_version = r.strLen();
+    o.fw_version = r.optStrLen();
     return o;
   }
 

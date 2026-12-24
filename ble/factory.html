@@ -300,7 +300,10 @@
     <div class="card">
       <div class="card-head">
         <h2>通信日志</h2>
-        <button id="btnClearLog" class="btn btn-ghost btn-sm" type="button">清空日志</button>
+        <div class="row">
+          <button id="btnExportLog" class="btn btn-ghost btn-sm" type="button">导出日志</button>
+          <button id="btnClearLog" class="btn btn-ghost btn-sm" type="button">清空日志</button>
+        </div>
       </div>
       <div id="log" class="log factory-log"></div>
     </div>
@@ -384,7 +387,24 @@
   </div>
 </div>
 
-<script src="/ble/protocol.js"></script>
-<script src="/ble/factory.js?v=5"></script>
+<script src="/ble/protocol.js?v=2"></script>
+<script src="/ble/factory.js?v=6"></script>
+<script>
+/* 通信日志导出（零依赖，不侵入 factory.js） */
+(function () {
+  var btn = document.getElementById('btnExportLog');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var logEl = document.getElementById('log');
+    var text = logEl ? (logEl.innerText || logEl.textContent || '') : '';
+    if (!text.trim()) return;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    a.download = 'ble-log-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.txt';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+})();
+</script>
 </body>
 </html>

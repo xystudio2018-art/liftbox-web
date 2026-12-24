@@ -1078,23 +1078,6 @@ function showView(view, skipSave=false) {
   // hero 只在向导视图显示
   const hero = document.getElementById('hero');
   if (hero) hero.hidden = (view !== 'wizard');
-  // 3D 查看器：懒加载 viewer.js 后打开（首屏不加载 3D 资源）
-  document.addEventListener('click', function(e) {
-    const wrap = e.target && e.target.closest ? e.target.closest('.real-3d-wrap') : null;
-    if (!wrap) return;
-    // 若 viewer 已加载，交给 viewer.js 自己的监听器处理
-    if (typeof Viewer !== 'undefined') return;
-    e.stopPropagation();
-    e.preventDefault();
-    const key = wrap.dataset.key;
-    if (window.load3D) {
-      const badge = wrap.querySelector('.view3d-badge');
-      if (badge) badge.textContent = '载入中…';
-      window.load3D().then(() => {
-        if (typeof Viewer !== 'undefined') Viewer.load(key);
-      });
-    }
-  }, true);
   $$('#mainNav a').forEach(a => {
     if (a.dataset.noView) return;
     a.classList.toggle('active', a.dataset.view === view);
@@ -1591,6 +1574,28 @@ function bind() {
       showView(a.dataset.view);
     });
   });
+  // 3D 查看器统一点击委托（只绑定一次，支持首次懒加载及后续直接打开）
+  document.addEventListener('click', function(e) {
+    const wrap = e.target && e.target.closest ? e.target.closest('.real-3d-wrap') : null;
+    if (!wrap) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const key = wrap.dataset.key;
+    if (typeof Viewer !== 'undefined') {
+      Viewer.load(key);
+      return;
+    }
+    if (window.load3D) {
+      const badge = wrap.querySelector('.view3d-badge');
+      const oldText = badge ? badge.textContent : '';
+      if (badge) badge.textContent = '载入中…';
+      window.load3D().then(() => {
+        if (badge && oldText) badge.textContent = oldText;
+        if (typeof Viewer !== 'undefined') Viewer.load(key);
+      });
+    }
+  }, true);
+
   // 初始化：优先进入勘测指南（若 URL 带明确 hash 则跳转对应页）
   const hashView = (location.hash || '').replace('#', '');
   const validViews = ['survey', 'wizard', 'gallery', 'database', 'guide'];

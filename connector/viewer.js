@@ -3,9 +3,10 @@
  */
 
 const Viewer = (() => {
-  let renderer, scene, camera, controls, model, frameId;
+  let renderer, scene, camera, controls, model, frameId = null;
   let autoRotate = false;
   let currentKey = null;
+  let bound = false;
   const stage = () => document.getElementById('viewerStage');
   const modal = () => document.getElementById('viewerModal');
 
@@ -49,7 +50,10 @@ const Viewer = (() => {
     if (!model) return;
     scene.remove(model);
     model.traverse(o => {
-      if (o.isMesh) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }
+      if (o.isMesh) {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose());
+      }
     });
     model = null;
   }
@@ -72,7 +76,25 @@ const Viewer = (() => {
     controls.update();
   }
 
+  function startLoop() {
+    if (frameId !== null) return;
+    const tick = () => {
+      frameId = requestAnimationFrame(tick);
+      if (controls) controls.update();
+      if (renderer && scene && camera) renderer.render(scene, camera);
+    };
+    tick();
+  }
+
+  function stopLoop() {
+    if (frameId !== null) {
+      cancelAnimationFrame(frameId);
+      frameId = null;
+    }
+  }
+
   function load(key) {
+    bind();
     currentKey = key;
     const conn = CONNECTORS.find(c => c.key === key);
     const _t = window.t || (k => k);
@@ -82,13 +104,13 @@ const Viewer = (() => {
     modal().hidden = false;
     if (!renderer) init();
     clearModel();
+    startLoop();
 
     const url = (window.__MODEL3D_GLB__ && window.__MODEL3D_GLB__[key]) || ('models3d/' + key + '.glb');
     const loader = new THREE.GLTFLoader();
     let failed = false;
     const onFail = err => {
-      if (failed) return; failed = true;
-      // 加载失败时降级：显示静态 PNG 预览图 + 提示，而不是空白
+      if (failed || currentKey !== key) return; failed = true;
       const png = (window.__MODEL3D__ && window.__MODEL3D__[key]) || ('models3d/' + key + '.png');
       const el = document.getElementById('viewerLoading');
       el.innerHTML = '<div style="text-align:center;padding:20px;color:#b45309">' +
@@ -100,7 +122,7 @@ const Viewer = (() => {
       el.style.display = 'grid';
     };
     loader.load(url, gltf => {
-      if (failed) return;
+      if (failed || currentKey !== key) return;
       const m = gltf.scene;
       // 移除 KiCad 自动附加的 PCB 板 mesh
       const rem = [];
@@ -127,14 +149,9 @@ const Viewer = (() => {
     }, undefined, onFail);
   }
 
-  function animate() {
-    frameId = requestAnimationFrame(animate);
-    if (controls) controls.update();
-    if (renderer && scene && camera) renderer.render(scene, camera);
-  }
-
   function close() {
     modal().hidden = true;
+    stopLoop();
     autoRotate = false;
     if (controls) controls.autoRotate = false;
     const btn = document.getElementById('viewerAuto');
@@ -142,6 +159,8 @@ const Viewer = (() => {
   }
 
   function bind() {
+    if (bound) return;
+    bound = true;
     document.getElementById('viewerClose').addEventListener('click', close);
     modal().addEventListener('click', e => { if (e.target.id === 'viewerModal') close(); });
     document.getElementById('viewerReset').addEventListener('click', () => {
@@ -159,11 +178,12 @@ const Viewer = (() => {
     // 3D 图点击打开查看器由 app.js 统一管理（支持懒加载），此处不再重复绑定
   }
 
-  return { init, load, close, bind, animate };
+  return { init, load, close, bind };
 })();
 
-document.addEventListener('DOMContentLoaded', () => {
-  if (typeof THREE === 'undefined') return;
+// 兼容同步加载与懒加载两种场景
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => { if (typeof THREE !== 'undefined') Viewer.bind(); });
+} else if (typeof THREE !== 'undefined') {
   Viewer.bind();
-  Viewer.animate();
-});
+}

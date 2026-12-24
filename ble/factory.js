@@ -421,6 +421,7 @@
     var bytes = bytesFromDataView(ev.target.value);
     var f = P.parsePacket(bytes);
     if (!f) return;
+    if (f.incomplete) { log('收到不完整 BLE 帧，已忽略', 'err'); return; }
     logRx(f);
     var w = F.waiters[f.cmd];
     if (w) {

@@ -79,7 +79,7 @@
 <div id="syncNoProjectBanner" class="sync-banner" hidden>
   <span>当前账号下暂无项目数据。建议先完成前期现场调研与线束选型，或直接新建项目以绑定设备并记录部署进度。</span>
   <div class="row">
-    <a id="syncSurveyLink" class="btn btn-primary btn-sm" href="../web-connector/index.html#survey" target="_blank" rel="noopener noreferrer">前往勘测调研 →</a>
+    <a id="syncSurveyLink" class="btn btn-primary btn-sm" href="/survey.html" target="_blank" rel="noopener noreferrer">前往勘测调研 →</a>
     <button id="btnSyncBannerCreate" class="btn btn-sm" type="button">+ 直接新建项目</button>
   </div>
 </div>
@@ -476,6 +476,7 @@
     </div>
     <div class="row">
       <button id="btnToggleLog" class="btn btn-ghost btn-sm" type="button" data-i18n="btnExpand">展开</button>
+      <button id="btnExportLog" class="btn btn-ghost btn-sm" type="button">导出</button>
       <button id="btnClearLog" class="btn btn-ghost btn-sm" type="button" data-i18n="btnClear">清空</button>
     </div>
   </div>
@@ -737,9 +738,26 @@
   </div>
 </div>
 
-<script src="protocol.js"></script>
+<script src="protocol.js?v=2"></script>
 <script src="i18n.js"></script>
 <script src="account-sync.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
+<script>
+/* 通信日志导出（零依赖，不侵入 app.js） */
+(function () {
+  var btn = document.getElementById('btnExportLog');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var logEl = document.getElementById('log');
+    var text = logEl ? (logEl.innerText || logEl.textContent || '') : '';
+    if (!text.trim()) return;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    a.download = 'ble-log-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.txt';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+})();
+</script>
 </body>
 </html>

@@ -362,7 +362,7 @@ function renderHarnessEditor() {
       const res = await api('/api/admin/upload', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ dataUrl, kind: 'harness-schematic', name: f.name }) });
       state.harnesses[i].schematic = res.url;
       renderHarnessEditor();
-      $('#saveHint').textContent = '图纸已上传（记得点「保存线束配置」）';
+      $('#saveHarnessHint').textContent = '图纸已上传（记得点「保存线束配置」）';
     } catch (err) { alert('上传失败：' + err.message); }
   });
   $$('.h-schematic-clear', box).forEach(el => el.onclick = () => { state.harnesses[+el.dataset.i].schematic = ''; renderHarnessEditor(); });
